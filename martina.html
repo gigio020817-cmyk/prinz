@@ -239,9 +239,9 @@
 
 <div id="lightbox" onclick="this.style.display='none'"><button id="lbclose" onclick="event.stopPropagation();document.getElementById('lightbox').style.display='none'">&times;</button><img id="lbimg" alt=""></div>
 
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 06/11 10:30</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 17/11 10:20</div>
 <script>
-var APP_VER='06/11 10:30';
+var APP_VER='17/11 10:20';
 var PW_MARTINA='martina2026';
 var PW_CAPO='Capo2026';
 var SB_URL="https://hxjxbpifboufolhwawkc.supabase.co";
@@ -440,6 +440,11 @@ async function saveAcq(){
     ts:(a&&a.ts)||Date.now()
   };
   var key=EDIT_KEY||('maracq|'+obj.ts);
+  if(!EDIT_KEY && (obj.importo||'').trim()!==''){
+    var _dk=(obj.forn||'').toLowerCase().trim()+'|'+(obj.importo||'').trim()+'|'+(obj.data||'')+'|'+(obj.cat||'');
+    var _dup=ACQ.filter(function(x){return !x.deleted && (((x.forn||'').toLowerCase().trim())+'|'+((x.importo||'').trim())+'|'+(x.data||'')+'|'+(x.cat||''))===_dk;});
+    if(_dup.length){ if(!confirm('\u26a0\ufe0f Sembra gi\u00e0 caricato:\n'+(obj.forn||'')+' \u00b7 \u20ac '+(obj.importo||'')+' \u00b7 '+(obj.data||'')+' ('+(obj.cat||'')+').\nVuoi caricarlo lo stesso?')) return; }
+  }
   var btn=document.getElementById('saveBtn');btn.textContent='Salvo\u2026';btn.disabled=true;
   try{
     await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:key,v:obj})});

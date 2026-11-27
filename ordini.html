@@ -149,10 +149,29 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
     <input id="q" type="search" placeholder="Cerca fornitore o prodotto&hellip;" autocomplete="off">
   </div>
+  <button id="riepBtn" onclick="openRiep()" style="margin-top:8px;border:1.5px solid #c9a227;background:transparent;color:#c9a227;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;white-space:nowrap">&#128203; Riepilogo &mdash; chi ha ordinato cosa</button>
 </header>
 <main><div id="reminder"></div><div id="pastinbox"></div><div id="list"></div><div id="detail"></div></main>
 <footer>Prinz Rudolf &middot; Ordini &mdash; uso interno</footer>
 </div>
+<style>
+#riep{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);align-items:flex-start;justify-content:center;overflow:auto;padding:18px}
+.riepbox{background:#fff;color:#111;border-radius:12px;max-width:720px;width:100%}
+.riepbar{position:sticky;top:0;display:flex;gap:8px;justify-content:flex-end;padding:10px;background:#f3f1ea;border-radius:12px 12px 0 0}
+.riepbar button{border:0;border-radius:8px;padding:9px 14px;font-weight:800;cursor:pointer}
+.riepprint{background:#1c1c1c;color:#fff}.riepx{background:#ddd}
+#riepsheet{padding:8px 18px 16px}
+.riept{font-size:19px;font-weight:800}
+.rieps{font-size:12px;color:#555;margin-bottom:12px}
+.riepgrp{margin-bottom:12px}
+.riepgh{font-weight:800;font-size:15px;text-transform:uppercase;border-bottom:2px solid #000;padding-bottom:3px;margin-bottom:5px}
+.riepit{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #eee;font-size:14px}
+.riepck{font-size:16px}.riepn{flex:1}.riepq{font-weight:700;white-space:nowrap}
+.riepempty{color:#777;padding:20px 0}.riephd{padding:20px;font-weight:800}
+.riepfoot{margin-top:14px;font-size:12px;color:#444}
+@media print{body>*:not(#riep){display:none!important}#riep{position:static;display:block!important;background:#fff;padding:0}.riepbox{box-shadow:none;max-width:none}.riepbar{display:none!important}.riepgrp{break-inside:avoid}}
+</style>
+<div id="riep"></div>
 <div id="exp"><div class="expbox"><h3>Le tue aggiunte</h3><p>Copia questo testo e incollalo a Claude: aggiorner&agrave; app ed Excel.</p><textarea id="exptxt" readonly></textarea><div class="row"><button class="copy" onclick="copyExp()">Copia</button><button class="close" onclick="document.getElementById('exp').style.display='none'">Chiudi</button></div></div></div>
 <script>
 const SB_URL="https://hxjxbpifboufolhwawkc.supabase.co";
@@ -220,7 +239,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='25/10 13:30';
+const APP_VER='17/11 11:30';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -270,6 +289,34 @@ function clearPastAll(){if(!confirm('Pulire tutte le richieste?'))return;var _rm
 function unmatchedGroups(){var dr=getDraft();var names={};allSuppliers().forEach(function(s){names[s.name]=1;});var out=[];Object.keys(dr).forEach(function(g){if(names[g])return;var items=(dr[g]&&dr[g].items)||{};var its=[];Object.keys(items).forEach(function(n){var d=items[n];if(d&&d.q&&parseFloat(d.q)!==0)its.push({n:n,q:d.q,u:d.u||''});});if(its.length)out.push({grp:g,items:its});});return out;}
 function unmatchedBanner(um){var cnt=um.reduce(function(a,b){return a+b.items.length;},0);var rows=um.map(function(u){return u.items.map(function(x){return '• '+esc(x.n)+' — '+esc(x.q)+(x.u?' '+esc(x.u):'');}).join('<br>');}).join('<br>');return '<div style="background:#c0392b;color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.5">'+'<div style="font-weight:800;margin-bottom:6px">⚠️ '+cnt+' prodott'+(cnt>1?'i':'o')+' NON abbinat'+(cnt>1?'i':'o')+' — non verranno ordinati</div>'+'<div style="background:rgba(255,255,255,.15);border-radius:8px;padding:8px;margin-bottom:8px">'+rows+'</div>'+'<div style="font-size:12px;margin-bottom:8px">Riaggiungili col nome giusto (ora sono in catalogo) oppure svuotali.</div>'+'<button onclick="clearUnmatched()" style="background:#fff;color:#c0392b;border:0;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer">🗑 Svuota non abbinati</button>'+'</div>';}
 function clearUnmatched(){var um=unmatchedGroups();if(!um.length)return;if(!confirm('Svuotare i prodotti non abbinati? Non erano in ordine comunque — poi li riaggiungi col nome giusto.'))return;var dr=getDraft();um.forEach(function(u){delete dr[u.grp];});saveDraft(dr);var qe=document.getElementById('q');renderList(qe?qe.value:'');}
+/* ===== Riepilogo: chi ha ordinato cosa ===== */
+function _riepYmd(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function _repOf(k,it){if(it&&it.src)return it.src;if(it&&it.wk)return it.wk;var s=(k||'').replace(/^pastreq_?_?/,'');return s?s.charAt(0).toUpperCase()+s.slice(1):'Cucina';}
+async function openRiep(){
+ var box=document.getElementById('riep');box.style.display='flex';box.innerHTML='<div class="riepbox"><div class="riephd">Carico…</div></div>';
+ var today=_riepYmd();
+ try{
+  var rows=await sb('kitchen_meta?k=like.pastreq*&select=k,v');
+  var acc=[];try{var ar=await sb('kitchen_meta?k=eq.'+encodeURIComponent('ordreview|'+today)+'&select=v');acc=(ar&&ar[0]&&ar[0].v&&ar[0].v.items)||[];}catch(e){}
+  var all=acc.slice();
+  (rows||[]).forEach(function(r){((r.v&&r.v.items)||[]).forEach(function(it){all.push({rep:_repOf(r.k,it),n:it.n||'',q:(it.q!=null?(''+it.q):''),u:it.u||'',at:it.at||''});});});
+  var seen={},merged=[];all.forEach(function(x){var kk=(x.rep+'|'+x.n+'|'+x.q+'|'+x.u).toLowerCase();if(seen[kk])return;seen[kk]=1;merged.push(x);});
+  try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'ordreview|'+today,v:{items:merged,at:Date.now()}})});}catch(e){}
+  renderRiep(merged,today);
+ }catch(e){box.innerHTML='<div class="riepbox"><div class="riephd">⚠️ Errore di collegamento</div><div style="padding:0 20px 18px"><button class="riepx" onclick="closeRiep()">Chiudi</button></div></div>';}
+}
+function renderRiep(items,today){
+ var byRep={};items.forEach(function(x){(byRep[x.rep]=byRep[x.rep]||[]).push(x);});
+ var reps=Object.keys(byRep).sort();
+ var dl=today.split('-').reverse().join('/');
+ var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div><div id="riepsheet"><div class="riept">RIEPILOGO ORDINI — '+dl+'</div><div class="rieps">Prinz Rudolf · chi ha ordinato cosa — controllate cosa manca</div>';
+ if(!reps.length){h+='<div class="riepempty">Nessun ordine ricevuto oggi. (I reparti mandano la loro lista dalle app ricette.)</div>';}
+ reps.forEach(function(rp){h+='<div class="riepgrp"><div class="riepgh">'+esc(rp)+'</div>';byRep[rp].sort(function(a,b){return (a.n||'').localeCompare(b.n||'');}).forEach(function(x){h+='<div class="riepit"><span class="riepck">☐</span><span class="riepn">'+esc(x.n)+'</span><span class="riepq">'+esc(x.q)+' '+esc(x.u)+'</span></div>';});h+='</div>';});
+ h+='<div class="riepfoot">Totale righe: '+items.length+' · Firma: __________________</div></div></div>';
+ document.getElementById('riep').innerHTML=h;
+}
+function closeRiep(){var b=document.getElementById('riep');b.style.display='none';b.innerHTML='';}
+function printRiep(){window.print();}
 function renderList(filter){
   filter=filter||"";const list=document.getElementById('list'),detail=document.getElementById('detail');
   detail.style.display='none';list.style.display='block';document.getElementById('searchwrap').style.display='block';var _pb=document.getElementById('pastinbox');if(_pb)_pb.style.display='';
@@ -393,7 +440,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 document.getElementById('q').addEventListener('input',function(){renderList(this.value)});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 25/10 13:30</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 17/11 11:30</div>
 <div id="bollamodal"></div>
 </body>
 </html>
