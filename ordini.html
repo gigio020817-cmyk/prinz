@@ -239,7 +239,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='28/11 09:30';
+const APP_VER='28/11 11:20';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -317,11 +317,15 @@ function renderRiep(items,today){
 }
 function closeRiep(){var b=document.getElementById('riep');b.style.display='none';b.innerHTML='';}
 function printRiep(){window.print();}
+var _SIDX=null;
 function renderList(filter){
   filter=filter||"";const list=document.getElementById('list'),detail=document.getElementById('detail');
   detail.style.display='none';list.style.display='block';document.getElementById('searchwrap').style.display='block';var _pb=document.getElementById('pastinbox');if(_pb)_pb.style.display='';
   const f=filter.trim().toLowerCase();let sup=allSuppliers();
-  if(f){sup=sup.filter(s=>(s.name+' '+productsFor(s.name).map(p=>p.n).join(' ')).toLowerCase().includes(f));}
+  if(f){
+    if(!_SIDX){_SIDX={};sup.forEach(function(s){_SIDX[s.name]=(s.name+' '+productsFor(s.name).map(function(p){return p.n;}).join(' ')).toLowerCase();});}
+    sup=sup.filter(function(s){var h=_SIDX[s.name];if(h==null){h=(s.name+' '+productsFor(s.name).map(function(p){return p.n;}).join(' ')).toLowerCase();_SIDX[s.name]=h;}return h.indexOf(f)>=0;});
+  } else { _SIDX=null; }
   let html=sup.map(s=>{const np=productsFor(s.name).length;const hastel=!!telFor(s);const pend=hasDraft(s.name);
     return '<div class="card" onclick="openSup(\''+encodeURIComponent(s.name)+'\')">'
       +'<div class="sicon">'+esc(s.name.charAt(0))+'</div>'
@@ -438,9 +442,9 @@ function buildExport(){const sup=customSup(),prod=customProd(),tel=telMap();let 
   return (sup.length||pk.length||tk.length)?out:'';}
 function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da esportare.\n(Le aggiunte sono i fornitori/prodotti che inserisci a mano con i pulsanti +.)");return;}document.getElementById('exptxt').value=t;document.getElementById('exp').style.display='flex';}
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
-document.getElementById('q').addEventListener('input',function(){renderList(this.value)});
+var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},110);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 09:30</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 11:20</div>
 <div id="bollamodal"></div>
 </body>
 </html>
