@@ -110,7 +110,9 @@ const MONFRIG_WHO=["Mattia"];
 const RESPFISSI=["Gianluca","Ubaldo"]; // responsabili fissi: apertura e chiusura;
 const CHIUSI=[]; // partite chiuse: pulizie sospese, solo produzione
 const RIPOSO={Gigio:[2],Gianluca:[0,1],Alex:[3],Mattia:[5],Erjola:[2],Majeet:[3],Ubaldo:[4],Mirko:[6]}; // 0=Dom..6=Sab; Ubaldo nessun riposo (per ora)
-function isOff(cook){var wd=new Date(today+"T00:00:00").getDay();return !!(RIPOSO[cook]&&RIPOSO[cook].indexOf(wd)>=0);}
+function isOff(cook){if(window.CHIUSO&&window.CHIUSO[today])return true;if(window.LIBERI&&window.LIBERI[today]&&window.LIBERI[today].indexOf(cook)>=0)return true;var wd=new Date(today+"T00:00:00").getDay();return !!(RIPOSO[cook]&&RIPOSO[cook].indexOf(wd)>=0);}
+function mezzaOf(cook){return (window.MEZZE&&window.MEZZE[today]&&window.MEZZE[today][cook])||'';}
+function isMezza(cook){return !!mezzaOf(cook);}
 function afterOff(cook){var y=new Date(today+"T00:00:00");y.setDate(y.getDate()-1);var wd=y.getDay();return !!(RIPOSO[cook]&&RIPOSO[cook].indexOf(wd)>=0);}
 function badrCovers(){var L=["Alex","Mattia","Erjola","Ubaldo"];for(var k=0;k<L.length;k++){if(isOff(L[k]))return L[k];}return "";}
 const GTOT={apertura:APERTURA.length,chiusura:CHIUSURA.length,pulizia:PULIZIA.length};
@@ -188,7 +190,7 @@ function unlock(p,fromStore){
 }
 document.getElementById('enter').onclick=()=>unlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')unlock(pw.value,false)});
-const APP_VER='02/11 11:10';
+const APP_VER='28/11 14:55';
 (function(){try{var _p=new URLSearchParams(location.search);var _who=_p.get('chi')||_p.get('u');if(_who){var _m=TEAM.filter(function(t){return t[0].toLowerCase()===decodeURIComponent(_who).trim().toLowerCase();})[0];if(_m)localStorage.setItem('pr_cook',_m[0]);}}catch(e){}})();
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_cuochi'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_cuochi','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){try{if(localStorage.getItem('pr_av_cuochi')!=='28/06 13:00'){localStorage.removeItem('pr_kpw');localStorage.setItem('pr_av_cuochi','28/06 13:00');}}catch(_e){}let s=null;try{s=localStorage.getItem('pr_kpw')}catch(e){}if(s)unlock(APP_PW,true);else setTimeout(()=>pw.focus(),300);})();
@@ -217,6 +219,7 @@ async function loadAll(){
     PREVPASS=prevp||[];
     NOTECUOCO={};(ncuoco||[]).forEach(function(r){NOTECUOCO[r.k]=(r.v&&r.v.text)||'';});
     PAUSE=(pausa||[]).map(function(r){return {key:r.k,n:(r.v&&r.v.n)||'',out:(r.v&&r.v.out)||null,in:(r.v&&r.v.in)||null};}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');});
+    try{var _cal=await sb('kitchen_meta?k=eq.calendario&select=v');var _cv=(_cal&&_cal[0]&&_cal[0].v)||{};window.CHIUSO=_cv.closed||{};window.LIBERI=_cv.liberi||{};window.MEZZE=_cv.mezze||{};}catch(e){window.CHIUSO={};window.LIBERI={};window.MEZZE={};}
     try{var _co=await sb('kitchen_meta?k=eq.chefordini'+''+'&select=v');CHEFORD=(_co&&_co[0]&&_co[0].v&&_co[0].v.items)?_co[0].v.items:[];}catch(e){CHEFORD=[];}
     try{var _cn=await sb('kitchen_meta?k=eq.chefnotes&select=v');CHEFNOTES=(_cn&&_cn[0]&&_cn[0].v&&_cn[0].v.items)?_cn[0].v.items:[];}catch(e){CHEFNOTES=[];}
     try{var _cut='timbra|'+dayShift(today,-60);var _ta=await sb('kitchen_meta?k=gte.'+encodeURIComponent(_cut)+'&k=like.timbra|*&select=k,v');TIMBALL=_ta||[];}catch(e){TIMBALL=[];}
@@ -360,6 +363,7 @@ function puliziaSection(){
   var cook=getCook();
   if(CHIUSI.indexOf(cook)>=0){return '<div class="card" style="border-color:var(--gold)"><div class="card-h" style="cursor:default"><div class="t">Pulizia gourmet — 🔒 sospesa</div></div><div class="card-b" style="display:block"><div class="readbox">Il gourmet è chiuso: le pulizie sono sospese. Segna quello che produci nella <b>Scheda di servizio</b> qui sotto.</div></div></div>';}
   if(isOff(cook)){return '<div class="card" style="border-color:var(--gold)"><div class="card-h" style="cursor:default"><div class="t">🔓 Oggi sei libero</div></div><div class="card-b" style="display:block"><div class="readbox">Buon riposo!'+(['Alex','Mattia','Erjola','Ubaldo'].indexOf(cook)>=0?' La tua pulizia oggi la copre <b>Gianluca</b>.':'')+' Non devi segnare niente.</div></div></div>';}
+  if(isMezza(cook)){var _mz=mezzaOf(cook);return '<div class="card" style="border-color:#7a9a7a"><div class="card-h" style="cursor:default"><div class="t">⏱️ Oggi mezza giornata</div></div><div class="card-b" style="display:block"><div class="readbox">Oggi fai <b>'+(_mz==='lav'?'mezza giornata di lavoro':'mezza giornata (l\'altra metà libera)')+'</b>. Niente problemi su entrata/uscita: segna solo la parte che fai.</div></div></div>';}
   if(PEOPLE[cook]&&PEOPLE[cook].tournant){
     var cov=getCover();if(!cov)cov=badrCovers();
     var opts='<option value="">— nessuna copertura —</option>'+COVER.map(function(x){return '<option value="'+x[0]+'" '+(x[0]===cov?'selected':'')+'>'+x[1]+' ('+x[0]+')</option>';}).join('');
@@ -420,6 +424,7 @@ function hhmm(m){return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(
 function missingFor(cook){
   if(!cook)return null;
   if(isOff(cook))return [];
+  if(isMezza(cook))return [];
   if(CHIUSI.indexOf(cook)>=0)return [];
   if(cook==='Gigio')return [];
   if(cook==='Banu')return [];
@@ -531,6 +536,7 @@ function penaliPromemoria(cook){if(!PENALI_ON)return '';if(!cook||cook==='Gigio'
 function penaleBanner(cook){
   if(cook==='Gigio')return '';
   if(typeof isOff==='function'&&isOff(cook))return '<div class="okbar">😌 '+esc(cook)+', oggi sei in riposo — buon libero! 🌴</div>';
+  if(typeof isMezza==='function'&&isMezza(cook))return '<div class="okbar">⏱️ '+esc(cook)+', oggi mezza giornata — segna solo la parte che fai.</div>';
   var raw=missingFor(cook);
   if(raw===null)return '';
   var nm=nowMin();
@@ -659,7 +665,7 @@ function render(){
   document.getElementById('view').innerHTML=out;
 }
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 02/11 11:10</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 14:55</div>
 
 <script>
 var BANU_COL={
