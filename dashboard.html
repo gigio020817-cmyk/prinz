@@ -141,7 +141,8 @@ const CAPI=["Alex","Banu","Mattia","Ubaldo","Erjola","Majeet","Gianluca","Mirko"
 const CHIUSI=[]; // partite chiuse: pulizie sospese, solo produzione
 const RIPOSO={Gigio:[2],Gianluca:[0,1],Alex:[3],Mattia:[5],Erjola:[2],Majeet:[3],Banu:[1],Ubaldo:[4],Mirko:[6]};
 const RESPFISSI=["Gianluca","Ubaldo"]; // 0=Dom..6=Sab; Ubaldo nessun riposo (per ora)
-function isOff(cook,dayStr){var wd=new Date((dayStr||todayStr())+"T00:00:00").getDay();return !!(RIPOSO[cook]&&RIPOSO[cook].indexOf(wd)>=0);}
+function isOff(cook,dayStr){var d=dayStr||todayStr();if(window.CHIUSO&&window.CHIUSO[d])return true;if(window.LIBERI&&window.LIBERI[d]&&window.LIBERI[d].indexOf(cook)>=0)return true;var wd=new Date(d+"T00:00:00").getDay();return !!(RIPOSO[cook]&&RIPOSO[cook].indexOf(wd)>=0);}
+function isChiuso(dayStr){var d=dayStr||todayStr();return !!(window.CHIUSO&&window.CHIUSO[d]);}
 function badrCovers(dayStr){var L=["Alex","Mattia","Erjola","Ubaldo"];for(var k=0;k<L.length;k++){if(isOff(L[k],dayStr))return L[k];}return "";}
 const CHEF=["Briefing di 5 minuti con la brigata (coperti, coperture, impiattamenti)","Verifica linea pronta entro le 18:00","Decorazioni pronte entro le 18:30","Pane pronto entro le 18:20"];
 const PANE=[
@@ -189,7 +190,7 @@ const pw=document.getElementById('pw'),err=document.getElementById('err');
 function unlock(p,fromStore){if(p!==APP_PW){err.textContent='Password errata';pw.value='';return;}if(document.getElementById('remember').checked||fromStore){try{localStorage.setItem('pr_dpw','1')}catch(e){}}document.getElementById('lock').style.display='none';document.getElementById('app').style.display='block';document.getElementById('datePick').value=todayStr();loadAll();setInterval(()=>{var ae=document.activeElement;if(ae&&(ae.tagName==='TEXTAREA'||ae.tagName==='INPUT'))return;if(document.getElementById('datePick').value===todayStr())loadAll(true)},180000);}
 document.getElementById('enter').onclick=()=>unlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')unlock(pw.value,false)});
-const APP_VER='28/11 13:10';
+const APP_VER='28/11 14:20';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_dash'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_dash','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){try{if(localStorage.getItem('pr_av_dash')!=='28/06 13:00'){localStorage.removeItem('pr_dpw');localStorage.setItem('pr_av_dash','28/06 13:00');}}catch(_e){}let s=null;try{s=localStorage.getItem('pr_dpw')}catch(e){}if(s)unlock(APP_PW,true);else setTimeout(()=>pw.focus(),300);})();
 function goToday(){document.getElementById('datePick').value=todayStr();loadAll();}
@@ -269,7 +270,7 @@ async function loadAll(silent){
   const day=document.getElementById('datePick').value;
   if(!silent)document.getElementById('status').textContent='Caricamento…';
   try{
-    const[ck,ckw,ent,meta,presa,ctrl,note,timb,pane,cnote,recmods,prevpass,pausa,sbl,pen]=await Promise.all([
+    const[ck,ckw,ent,meta,presa,ctrl,note,timb,pane,cnote,recmods,prevpass,pausa,sbl,pen,cal]=await Promise.all([
       sb('kitchen_checks?day=eq.'+day+'&select=*&order=at'),
       sb('kitchen_checks?day=eq.'+weekStart(day)+'&grp=like.pulizias%23*&select=*&order=at'),
       sb('kitchen_entries?day=eq.'+day+'&select=*&order=at'),
@@ -284,8 +285,11 @@ async function loadAll(silent){
       sb('kitchen_entries?day=gte.'+dayShift(day,-3)+'&day=lt.'+day+'&type=eq.passaggio&select=*&order=at'),
       sb('kitchen_meta?k=like.pausa|'+day+'*&select=*'),
       sb('kitchen_meta?k=like.sblocco|'+day+'*&select=*'),
-      sb('kitchen_meta?k=like.penale|*&select=k,v')
+      sb('kitchen_meta?k=like.penale|*&select=k,v'),
+      sb('kitchen_meta?k=eq.calendario&select=v')
     ]);
+    window.CHIUSO=(cal&&cal[0]&&cal[0].v&&cal[0].v.closed)||{};
+    window.LIBERI=(cal&&cal[0]&&cal[0].v&&cal[0].v.liberi)||{};
     window.PREVPASS=prevpass||[];
     window.CTRL={};(ctrl||[]).forEach(r=>{window.CTRL[r.k.slice(5)]=r.v;});
     window.NOTE=(note&&note[0]&&note[0].v)?(note[0].v.text||''):'';
@@ -599,6 +603,37 @@ function liberiCard(day){
   else{rows=off.map(function(c){var cov=(['Alex','Mattia','Erjola','Ubaldo'].indexOf(c)>=0)?' <span class="muted">\u2014 coperto da Gianluca</span>':'';return '<div class="row"><span>\ud83d\udd13 <b>'+esc(c)+'</b> \u00e8 libero'+cov+'</span></div>';}).join('');}
   return '<div class="card" style="border:2px solid #c9a227"><div class="card-h"><div class="t">\ud83d\udd13 Liberi oggi</div></div><div class="card-b">'+rows+'</div></div>';
 }
+/* ===== CALENDARIO liberi / ferie ===== */
+var CAL_M=null,CAL_SEL=null;
+function _calYmd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function calMonth(){if(!CAL_M){var sel=(document.getElementById('datePick')&&document.getElementById('datePick').value)||todayStr();var p=sel.split('-');CAL_M=new Date(+p[0],(+p[1])-1,1);}return CAL_M;}
+function calShift(n){var m=calMonth();CAL_M=new Date(m.getFullYear(),m.getMonth()+n,1);CAL_SEL=null;rerenderDash();}
+function calPick(ds){CAL_SEL=(CAL_SEL===ds?null:ds);rerenderDash();}
+async function calSave(){try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'calendario',v:{closed:window.CHIUSO||{},liberi:window.LIBERI||{}}})});}catch(e){alert('Non salvato, controlla internet');console.error(e);}}
+async function calToggleClosed(ds){window.CHIUSO=window.CHIUSO||{};if(window.CHIUSO[ds])delete window.CHIUSO[ds];else window.CHIUSO[ds]='Ferie';await calSave();rerenderDash();}
+async function calToggleLibero(ds,cook){window.LIBERI=window.LIBERI||{};var a=(window.LIBERI[ds]||[]).slice();var i=a.indexOf(cook);if(i>=0)a.splice(i,1);else a.push(cook);if(a.length)window.LIBERI[ds]=a;else delete window.LIBERI[ds];await calSave();rerenderDash();}
+function calendarioCard(){
+  var m=calMonth();var y=m.getFullYear(),mo=m.getMonth();
+  var MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+  var first=new Date(y,mo,1);var startK=(first.getDay()+6)%7;var ndays=new Date(y,mo+1,0).getDate();
+  var wdH=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(function(w){return '<div style="text-align:center;font-size:10px;font-weight:800;color:#8a8378">'+w+'</div>';}).join('');
+  var cells='';for(var i=0;i<startK;i++)cells+='<div></div>';
+  for(var d=1;d<=ndays;d++){var ds=_calYmd(new Date(y,mo,d));var closed=window.CHIUSO&&window.CHIUSO[ds];var lib=(window.LIBERI&&window.LIBERI[ds])||[];var sel=(CAL_SEL===ds);
+    var bg=closed?'#f7d7d2':(lib.length?'#fdf3d6':'#fff');
+    var mark=closed?'<div style="font-size:8px;color:#9a2b1e;font-weight:800">Ferie</div>':(lib.length?'<div style="font-size:8px;color:#8a6d00;font-weight:800">'+lib.length+' lib.</div>':'<div style="font-size:8px">&nbsp;</div>');
+    cells+='<div onclick="calPick(\''+ds+'\')" style="cursor:pointer;min-height:42px;border:'+(sel?'2px solid #c9a227':'1px solid #ececec')+';border-radius:8px;background:'+bg+';padding:3px 2px;text-align:center"><div style="font-size:13px;font-weight:700">'+d+'</div>'+mark+'</div>';}
+  var grid='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px">'+wdH+cells+'</div>';
+  var head='<div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px"><button onclick="calShift(-1)" style="border:0;background:#eee;border-radius:8px;padding:6px 13px;font-weight:800;cursor:pointer">&lsaquo;</button><div style="font-weight:800">'+MN[mo]+' '+y+'</div><button onclick="calShift(1)" style="border:0;background:#eee;border-radius:8px;padding:6px 13px;font-weight:800;cursor:pointer">&rsaquo;</button></div>';
+  var editor='';
+  if(CAL_SEL){var ds2=CAL_SEL;var cl=window.CHIUSO&&window.CHIUSO[ds2];var lib2=(window.LIBERI&&window.LIBERI[ds2])||[];
+    var names=TEAM.map(function(t){return t[0];}).filter(function(n){return n!=='Gigio';});
+    var chips=names.map(function(n){var on=lib2.indexOf(n)>=0;return '<button onclick="calToggleLibero(\''+ds2+'\',\''+n+'\')" style="border:1px solid '+(on?'#c9a227':'#ccc')+';background:'+(on?'#fdf3d6':'#fff')+';color:#333;border-radius:20px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;margin:3px 4px 0 0">'+(on?'\ud83d\udd13 ':'')+esc(n)+'</button>';}).join('');
+    editor='<div style="margin-top:12px;border-top:1px solid #ececec;padding-top:10px"><div style="font-weight:800;margin-bottom:8px">'+ds2.split('-').reverse().join('/')+'</div>'+
+      '<button onclick="calToggleClosed(\''+ds2+'\')" style="border:0;background:'+(cl?'#c0392b':'#eee')+';color:'+(cl?'#fff':'#333')+';border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer">\ud83c\udfd6\ufe0f '+(cl?'Chiuso / Ferie \u2713 (tocca per togliere)':'Segna CHIUSO / Ferie (tutti)')+'</button>'+
+      '<div style="margin-top:12px;font-size:13px;color:#8a8378;font-weight:700">Oppure liberi singoli:</div><div style="margin-top:5px">'+chips+'</div></div>';
+  } else { editor='<div style="margin-top:10px;font-size:12px;color:#8a8378">Tocca un giorno per segnarlo.</div>'; }
+  return '<div class="card" style="border:2px solid #c9a227"><div class="card-h"><div class="t">\ud83d\udcc5 Calendario liberi / ferie<div class="sub">rosso = chiuso \u00b7 giallo = liberi \u00b7 tocca un giorno</div></div></div><div class="card-b">'+head+grid+editor+'</div></div>';
+}
 function rerenderDash(){var L=window.LAST;if(L)render(L.day,L.ck,L.ckw,L.ent,L.meta,L.presa);}
 function foldOpen(id){try{return localStorage.getItem('dfold_'+id)==='1';}catch(e){return false;}}
 function foldTP(id){try{localStorage.setItem('dfold_'+id,foldOpen(id)?'0':'1');}catch(e){}rerenderDash();}
@@ -765,7 +800,7 @@ function weeklyErrors(){
   function y(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
   var dates=[];for(var i=0;i<7;i++){var dd=new Date(mon);dd.setDate(mon.getDate()+i);dates.push(y(dd));}
   var pen=window.PENALI||[];var by={};
-  pen.forEach(function(r){var p=(r.k||'').split('|');var dt=p[1],ck=p[2];var v=r.v||{};var n=(v.done===true||v.paid===true)?0:(v.n||0);by[ck]=(by[ck]||0)+n;});
+  pen.forEach(function(r){var p=(r.k||'').split('|');var dt=p[1],ck=p[2];if(typeof isOff==='function'&&isOff(ck,dt))return;var v=r.v||{};var n=(v.done===true||v.paid===true)?0:(v.n||0);by[ck]=(by[ck]||0)+n;});
   return by;
 }
 function weeklyErrorDetail(){
@@ -774,7 +809,7 @@ function weeklyErrorDetail(){
   function y(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
   var dates=[];for(var i=0;i<7;i++){var dd=new Date(mon);dd.setDate(mon.getDate()+i);dates.push(y(dd));}
   var pen=window.PENALI||[];var by={};
-  pen.forEach(function(r){var p=(r.k||'').split('|');var dt=p[1],ck=p[2];var v=r.v||{};if(v.done===true||!(v.n>0))return;var miss=(v.missing||[]).map(function(m){return (m&&m.t)?m.t:m;});by[ck]=by[ck]||[];by[ck].push({date:dt.split('-').reverse().slice(0,2).join('/'),missing:miss,key:r.k,manual:!!v.manual,foto:(v.foto||0),fid:(v.fid||p[3]||''),paid:!!v.paid});});
+  pen.forEach(function(r){var p=(r.k||'').split('|');var dt=p[1],ck=p[2];if(typeof isOff==='function'&&isOff(ck,dt))return;var v=r.v||{};if(v.done===true||!(v.n>0))return;var miss=(v.missing||[]).map(function(m){return (m&&m.t)?m.t:m;});by[ck]=by[ck]||[];by[ck].push({date:dt.split('-').reverse().slice(0,2).join('/'),missing:miss,key:r.k,manual:!!v.manual,foto:(v.foto||0),fid:(v.fid||p[3]||''),paid:!!v.paid});});
   return by;
 }
 function penaliCard(){
@@ -890,6 +925,7 @@ function render(day,ck,ckw,ent,meta,presa){
     report: reportCard()+oreReportCard(),
     appunti: appuntiCard(),
     mie: noteCard()+dimenCardDash()+appuntiCard(),
+    calendario: calendarioCard(),
     rif: recModsCard()+cookNotesCard()+respCardH+presaCardH+menuCard()
   };
   var _T=window.TIMB||{};
@@ -911,6 +947,7 @@ function render(day,ck,ckw,ent,meta,presa){
     {id:'passaggi',l:'Passaggi',e:'🔄',b:'#F5C4B3',fg:'#4A1B0C',a:'#712B13',n:(allPass.length||'')},
     {id:'consegne',l:'Consegne e ordini',e:'📋',b:'#D3D1C7',fg:'#2C2C2A',a:'#444441',n:(nCons||'')},
     {id:'mie',l:'Cuochi & miei appunti',e:'📝',b:'#F09595',fg:'#501313',a:'#791F1F',s:'osservazioni · dimenticanze · note mie',n:(nOss?('⏳ '+nOss):'')},
+    {id:'calendario',l:'Calendario liberi / ferie',e:'📅',b:'#F7E3A8',fg:'#4a3a02',a:'#7a5e06',s:'segna chiusure e liberi',n:''},
     {id:'dimen',l:'Dimenticanze timbrature',e:'⏱️',b:'#F7C1C1',fg:'#501313',a:'#8a1f10',s:'chi salta entrate/uscite',n:''},
     {id:'acquisti',l:'Acquisti / Martina',e:'💶',b:'#F7D8A8',fg:'#4a2f02',a:'#7a4e06',s:'spesa fornitori · bolle',n:''},
     {id:'diario',l:'Diario lavori',e:'🗒️',b:'#CDE7D6',fg:'#0d3d24',a:'#14663b',s:'report per Diego',n:''},
@@ -1052,7 +1089,7 @@ function copyWeek(){
 }
 
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 13:10</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 14:20</div>
 
 <script>
 (function(){function mount(){var main=document.querySelector('#app main')||document.querySelector('main');if(!main){return setTimeout(mount,400);}if(document.getElementById('devcard'))return;var card=document.createElement('div');card.className='card';card.id='devcard';card.innerHTML='<div class="card-h"><div class="t">\uD83D\uDD10 Dispositivi</div><div class="sub">approva / revoca</div></div><div class="card-b"><div class="muted" style="white-space:normal;margin-bottom:10px">Approva o revoca i telefoni e tablet che possono aprire le app.</div><button id="devbtn" style="width:100%;padding:11px;border:none;border-radius:10px;background:var(--ink);color:#fff;font-weight:700;font-size:14px">Apri pannello dispositivi</button><div id="devwrap" style="display:none;margin-top:10px"></div></div>';main.insertBefore(card,main.firstChild);var open=false;document.getElementById('devbtn').addEventListener('click',function(){var w=document.getElementById('devwrap');open=!open;if(open){if(!w.dataset.loaded){w.innerHTML='<iframe src="dispositivi.html" style="width:100%;height:520px;border:1px solid var(--line);border-radius:10px" loading="lazy"></iframe>';w.dataset.loaded='1';}w.style.display='block';this.textContent='Chiudi pannello';}else{w.style.display='none';this.textContent='Apri pannello dispositivi';}});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();})();
