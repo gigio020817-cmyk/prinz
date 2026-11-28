@@ -29,7 +29,9 @@
  .day textarea{width:100%;min-height:150px;border:1px solid #d7d2c6;border-radius:10px;padding:11px;font-size:14.5px;font-family:inherit;line-height:1.5;background:#fffdf9;resize:vertical}
  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
  .btns button{flex:1 1 auto;border:none;border-radius:10px;padding:11px 12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
- .b-wa{background:var(--wa);color:#fff} .b-save{background:var(--nero);color:#fff} .b-copy{background:#e9e4d8;color:#4a4staff} .b-copy{color:#4a4433}
+ .b-wa{background:var(--wa);color:#fff} .b-save{background:var(--nero);color:#fff} .b-copy{background:#e9e4d8;color:#4a4433} .b-done{background:#1b7a3a;color:#fff} .b-reopen{background:#e9e4d8;color:#4a4433}
+ .chip{font-size:11px;font-weight:800;color:#1b7a3a;background:#e6f4ea;border:1px solid #bfe3cc;padding:3px 9px;border-radius:20px}
+ .day.done{border-color:#bfe3cc;background:#fbfffc} .day.done textarea{background:#f4fbf6}
  .empty{text-align:center;color:var(--muted);padding:40px 16px;font-size:14px}
  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#15201a;color:#fff;padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:700;opacity:0;transition:opacity .2s;z-index:80;pointer-events:none}#toast.show{opacity:.97}
  #verbadge{position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none}
@@ -40,7 +42,7 @@
  <div class="box"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" enterkeyhint="go"><button id="enter">Entra</button><div class="err" id="err"></div>
  <label><input type="checkbox" id="remember" checked> Ricorda su questo dispositivo</label></div></div>
 <div id="app" style="display:none">
- <header><div class="brand"><div class="mark">PR</div><div><small>Prinz Rudolf · Cucina</small><h1>Diario lavori</h1></div></div></header>
+ <header><div class="brand"><div class="mark">PR</div><div><small>Prinz Rudolf · Report per Diego</small><h1>Diario lavori</h1></div></div></header>
  <main>
   <div id="status">Caricamento…</div>
   <button class="newbtn" id="newDay">＋ Aggiungi giornata di oggi</button>
@@ -48,12 +50,12 @@
  </main>
 </div>
 <div id="toast"></div>
-<div id="verbadge">v 08/11 00:30</div>
+<div id="verbadge">v 28/11 11:00</div>
 <script>
 const SB_URL="https://hxjxbpifboufolhwawkc.supabase.co";
 const SB_KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 const APP_PW="Rachi020817";
-const APP_VER='08/11 00:30';
+const APP_VER='28/11 11:00';
 function el(id){return document.getElementById(id);}
 function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
 function toast(t){var e=el('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('show');},1700);}
@@ -74,7 +76,7 @@ el('pw').addEventListener('keydown',function(e){if(e.key==='Enter')unlock(e.targ
 var DAYS=[];
 async function loadAll(){el('status').textContent='Caricamento dal cloud…';try{
   var r=await sb('kitchen_meta?k=like.diario|*&select=k,v');
-  DAYS=(r||[]).map(function(x){return {date:x.k.slice(7),text:(x.v&&x.v.text)||'',at:(x.v&&x.v.at)||null};}).filter(function(d){return !(d.text==='' && d._del);});
+  DAYS=(r||[]).map(function(x){return {date:x.k.slice(7),text:(x.v&&x.v.text)||'',at:(x.v&&x.v.at)||null,done:!!(x.v&&x.v.done),doneAt:(x.v&&x.v.doneAt)||null};}).filter(function(d){return !(d.text==='' && d._del);});
   DAYS.sort(function(a,b){return a.date<b.date?1:-1;});
   el('status').textContent='✓ Collegato · '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   render();
@@ -82,16 +84,29 @@ async function loadAll(){el('status').textContent='Caricamento dal cloud…';try
 function render(){
  if(!DAYS.length){el('list').innerHTML='<div class="empty">Ancora nessuna giornata. Tocca <b>＋ Aggiungi giornata di oggi</b>, oppure la scrive Claude dal computer e qui si aggiorna da sola.</div>';return;}
  el('list').innerHTML=DAYS.map(function(d){
-  return '<div class="day"><div class="dayh"><div class="dt">'+dLabel(d.date)+'</div><div class="wd">'+dWeek(d.date)+'</div></div>'+
-   '<textarea id="ta_'+d.date+'" placeholder="Cosa ho fatto oggi…">'+esc(d.text)+'</textarea>'+
-   '<div class="btns"><button class="b-save" onclick="saveDay(\''+d.date+'\')">💾 Salva</button><button class="b-wa" onclick="waDay(\''+d.date+'\')">📲 WhatsApp</button><button class="b-copy" onclick="copyDay(\''+d.date+'\')">📋 Copia</button></div></div>';
+  var chip=d.done?'<div class="chip">✓ Fatto'+(d.doneAt?' · '+new Date(d.doneAt).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}):'')+'</div>':'';
+  var lastBtn=d.done
+   ?'<button class="b-reopen" onclick="reopenDay(\''+d.date+'\')">↩︎ Riapri</button>'
+   :'<button class="b-done" onclick="markDone(\''+d.date+'\')">✔ Fine giornata</button>';
+  return '<div class="day'+(d.done?' done':'')+'"><div class="dayh"><div class="dt">'+dLabel(d.date)+'</div><div class="wd">'+dWeek(d.date)+'</div>'+chip+'</div>'+
+   '<textarea id="ta_'+d.date+'" placeholder="Cosa abbiamo fatto oggi…">'+esc(d.text)+'</textarea>'+
+   '<div class="btns"><button class="b-save" onclick="saveDay(\''+d.date+'\')">💾 Salva</button><button class="b-wa" onclick="waDay(\''+d.date+'\')">📲 WhatsApp</button><button class="b-copy" onclick="copyDay(\''+d.date+'\')">📋 Copia</button>'+lastBtn+'</div></div>';
  }).join('');
 }
-async function saveDay(date){var ta=el('ta_'+date);if(!ta)return;var text=ta.value;
- try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'diario|'+date,v:{text:text,at:new Date().toISOString()}})});
-  var ex=DAYS.find(function(d){return d.date===date;});if(ex)ex.text=text;toast('✓ Salvato');
+function dayObj(date){return DAYS.find(function(d){return d.date===date;})||{};}
+async function upsertDay(date,text,done,doneAt){
+ await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'diario|'+date,v:{text:text,at:new Date().toISOString(),done:!!done,doneAt:doneAt||null}})});
+}
+async function saveDay(date){var ta=el('ta_'+date);if(!ta)return;var o=dayObj(date);
+ try{await upsertDay(date,ta.value,o.done,o.doneAt);o.text=ta.value;toast('✓ Salvato');
  }catch(e){toast('⚠️ Non salvato, controlla internet');console.error(e);}}
-function dayText(date){var ta=el('ta_'+date);var txt=ta?ta.value:((DAYS.find(function(d){return d.date===date;})||{}).text||'');return 'PRINZ RUDOLF — Diario lavori\n'+dWeek(date)+' '+dLabel(date)+'\n\n'+txt;}
+async function markDone(date){var ta=el('ta_'+date);var o=dayObj(date);var txt=ta?ta.value:o.text;var now=new Date().toISOString();
+ try{await upsertDay(date,txt,true,now);o.text=txt;o.done=true;o.doneAt=now;toast('✓ Giornata segnata fatta');render();
+ }catch(e){toast('⚠️ Errore, controlla internet');console.error(e);}}
+async function reopenDay(date){var ta=el('ta_'+date);var o=dayObj(date);var txt=ta?ta.value:o.text;
+ try{await upsertDay(date,txt,false,null);o.text=txt;o.done=false;o.doneAt=null;toast('↩︎ Riaperta');render();
+ }catch(e){toast('⚠️ Errore, controlla internet');console.error(e);}}
+function dayText(date){var ta=el('ta_'+date);var txt=ta?ta.value:((DAYS.find(function(d){return d.date===date;})||{}).text||'');return 'PRINZ RUDOLF — Report per Diego\n'+dWeek(date)+' '+dLabel(date)+'\n\n'+txt;}
 function waDay(date){var t=dayText(date);if(navigator.share){navigator.share({title:'Diario lavori — Prinz Rudolf',text:t}).catch(function(){});}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');}}
 function copyDay(date){var t=dayText(date);try{navigator.clipboard.writeText(t);toast('📋 Copiato');}catch(e){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('📋 Copiato');}catch(_){}document.body.removeChild(a);}}
 el('newDay').onclick=function(){var d=workDay();if(DAYS.find(function(x){return x.date===d;})){toast('La giornata di oggi c\'è già');return;}DAYS.unshift({date:d,text:'',at:null});render();var ta=el('ta_'+d);if(ta)ta.focus();};
