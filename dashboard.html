@@ -193,7 +193,7 @@ const pw=document.getElementById('pw'),err=document.getElementById('err');
 function unlock(p,fromStore){if(p!==APP_PW){err.textContent='Password errata';pw.value='';return;}if(document.getElementById('remember').checked||fromStore){try{localStorage.setItem('pr_dpw','1')}catch(e){}}document.getElementById('lock').style.display='none';document.getElementById('app').style.display='block';document.getElementById('datePick').value=todayStr();loadAll();setInterval(()=>{var ae=document.activeElement;if(ae&&(ae.tagName==='TEXTAREA'||ae.tagName==='INPUT'))return;if(document.getElementById('datePick').value===todayStr())loadAll(true)},180000);}
 document.getElementById('enter').onclick=()=>unlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')unlock(pw.value,false)});
-const APP_VER='28/11 14:55';
+const APP_VER='28/11 15:30';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_dash'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_dash','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){try{if(localStorage.getItem('pr_av_dash')!=='28/06 13:00'){localStorage.removeItem('pr_dpw');localStorage.setItem('pr_av_dash','28/06 13:00');}}catch(_e){}let s=null;try{s=localStorage.getItem('pr_dpw')}catch(e){}if(s)unlock(APP_PW,true);else setTimeout(()=>pw.focus(),300);})();
 function goToday(){document.getElementById('datePick').value=todayStr();loadAll();}
@@ -294,6 +294,7 @@ async function loadAll(silent){
     window.CHIUSO=(cal&&cal[0]&&cal[0].v&&cal[0].v.closed)||{};
     window.LIBERI=(cal&&cal[0]&&cal[0].v&&cal[0].v.liberi)||{};
     window.MEZZE=(cal&&cal[0]&&cal[0].v&&cal[0].v.mezze)||{};
+    try{var _cz=await sb('kitchen_meta?k=eq.ceneaz&select=v');window.CENEAZ=(_cz&&_cz[0]&&_cz[0].v&&_cz[0].v.items)||[];}catch(e){window.CENEAZ=[];}
     window.PREVPASS=prevpass||[];
     window.CTRL={};(ctrl||[]).forEach(r=>{window.CTRL[r.k.slice(5)]=r.v;});
     window.NOTE=(note&&note[0]&&note[0].v)?(note[0].v.text||''):'';
@@ -648,6 +649,16 @@ function calendarioCard(){
   } else { editor='<div style="margin-top:10px;font-size:12px;color:#8a8378">Tocca un giorno per segnarlo.</div>'; }
   return '<div class="card" style="border:2px solid #c9a227"><div class="card-h"><div class="t">\ud83d\udcc5 Calendario liberi / ferie<div class="sub">rosso = chiuso \u00b7 giallo = liberi \u00b7 tocca un giorno</div></div></div><div class="card-b">'+head+grid+editor+'</div></div>';
 }
+/* ===== CENE AZIENDALI (menu scelti dai clienti) ===== */
+function cenaAzCard(){
+  var L=(window.CENEAZ||[]);
+  if(!L.length)return '<div class="card" style="border:2px solid #c9a227"><div class="card-h"><div class="t">\ud83c\udf7d\ufe0f Cene aziendali<div class="sub">menu scelti dai clienti</div></div></div><div class="card-b"><div class="muted">Nessuna cena inserita. Dettami i menu e li metto qui.</div></div></div>';
+  var evs=L.map(function(e){
+    var rows=(e.menu||[]).map(function(m){return '<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline"><div style="min-width:94px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#8a6d00;flex:none">'+esc(m[0])+'</div><div style="font-weight:600">'+esc(m[1])+'</div></div>';}).join('');
+    return '<div style="margin-bottom:16px"><div style="font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #c9a227;padding-bottom:5px;margin-bottom:6px">'+esc(e.nome)+(e.data?' <span style="font-size:13px;color:#8a8378;font-weight:700">\u00b7 '+esc(e.data)+'</span>':'')+'</div>'+rows+'</div>';
+  }).join('');
+  return '<div class="card" style="border:2px solid #c9a227"><div class="card-h"><div class="t">\ud83c\udf7d\ufe0f Cene aziendali<div class="sub">menu scelti dai clienti</div></div></div><div class="card-b">'+evs+'</div></div>';
+}
 function rerenderDash(){var L=window.LAST;if(L)render(L.day,L.ck,L.ckw,L.ent,L.meta,L.presa);}
 function foldOpen(id){try{return localStorage.getItem('dfold_'+id)==='1';}catch(e){return false;}}
 function foldTP(id){try{localStorage.setItem('dfold_'+id,foldOpen(id)?'0':'1');}catch(e){}rerenderDash();}
@@ -940,6 +951,7 @@ function render(day,ck,ckw,ent,meta,presa){
     appunti: appuntiCard(),
     mie: noteCard()+dimenCardDash()+appuntiCard(),
     calendario: calendarioCard(),
+    ceneaz: cenaAzCard(),
     rif: recModsCard()+cookNotesCard()+respCardH+presaCardH+menuCard()
   };
   var _T=window.TIMB||{};
@@ -962,6 +974,7 @@ function render(day,ck,ckw,ent,meta,presa){
     {id:'consegne',l:'Consegne e ordini',e:'📋',b:'#D3D1C7',fg:'#2C2C2A',a:'#444441',n:(nCons||'')},
     {id:'mie',l:'Cuochi & miei appunti',e:'📝',b:'#F09595',fg:'#501313',a:'#791F1F',s:'osservazioni · dimenticanze · note mie',n:(nOss?('⏳ '+nOss):'')},
     {id:'calendario',l:'Calendario liberi / ferie',e:'📅',b:'#F7E3A8',fg:'#4a3a02',a:'#7a5e06',s:'segna chiusure e liberi',n:''},
+    {id:'ceneaz',l:'Cene aziendali',e:'🍽️',b:'#E8D9C0',fg:'#3d2b12',a:'#6b4a1e',s:'menu scelti dai clienti',n:((window.CENEAZ&&window.CENEAZ.length)||'')},
     {id:'dimen',l:'Dimenticanze timbrature',e:'⏱️',b:'#F7C1C1',fg:'#501313',a:'#8a1f10',s:'chi salta entrate/uscite',n:''},
     {id:'acquisti',l:'Acquisti / Martina',e:'💶',b:'#F7D8A8',fg:'#4a2f02',a:'#7a4e06',s:'spesa fornitori · bolle',n:''},
     {id:'diario',l:'Diario lavori',e:'🗒️',b:'#CDE7D6',fg:'#0d3d24',a:'#14663b',s:'report per Diego',n:''},
@@ -1103,7 +1116,7 @@ function copyWeek(){
 }
 
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 14:55</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 15:30</div>
 
 <script>
 (function(){function mount(){var main=document.querySelector('#app main')||document.querySelector('main');if(!main){return setTimeout(mount,400);}if(document.getElementById('devcard'))return;var card=document.createElement('div');card.className='card';card.id='devcard';card.innerHTML='<div class="card-h"><div class="t">\uD83D\uDD10 Dispositivi</div><div class="sub">approva / revoca</div></div><div class="card-b"><div class="muted" style="white-space:normal;margin-bottom:10px">Approva o revoca i telefoni e tablet che possono aprire le app.</div><button id="devbtn" style="width:100%;padding:11px;border:none;border-radius:10px;background:var(--ink);color:#fff;font-weight:700;font-size:14px">Apri pannello dispositivi</button><div id="devwrap" style="display:none;margin-top:10px"></div></div>';main.insertBefore(card,main.firstChild);var open=false;document.getElementById('devbtn').addEventListener('click',function(){var w=document.getElementById('devwrap');open=!open;if(open){if(!w.dataset.loaded){w.innerHTML='<iframe src="dispositivi.html" style="width:100%;height:520px;border:1px solid var(--line);border-radius:10px" loading="lazy"></iframe>';w.dataset.loaded='1';}w.style.display='block';this.textContent='Chiudi pannello';}else{w.style.display='none';this.textContent='Apri pannello dispositivi';}});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();})();
