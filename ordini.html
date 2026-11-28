@@ -234,12 +234,12 @@ async function tryUnlock(password,fromStore){
   try{BASE=await decrypt(password);
     if(document.getElementById('remember').checked||fromStore){try{localStorage.setItem('ord_pw',password)}catch(e){}}
     document.getElementById('lock').style.display='none';document.getElementById('app').style.display='block';
-    await loadRemoved();await loadShared();await loadDraftCloud();renderList();loadPastReq();checkReminder();syncCatalog();if(!window._remInt)window._remInt=setInterval(checkReminder,30000);
+    await loadRemoved();await loadShared();await loadDraftCloud();renderList();setTimeout(buildSIDX,100);loadPastReq();checkReminder();syncCatalog();if(!window._remInt)window._remInt=setInterval(checkReminder,30000);
   }catch(e){err.textContent="Password errata";pw.value="";pw.focus();try{localStorage.removeItem('ord_pw')}catch(_){}}
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='28/11 11:20';
+const APP_VER='28/11 12:15';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -256,7 +256,7 @@ function delProduct(pn){var name=curSupplier;if(!name)return;if(!confirm('Vuoi t
   var cp=customProd();var arr=cp[name]||[];var n0=arr.length;cp[name]=arr.filter(function(p){return p.n!==pn;});localStorage.setItem('ord_prod',JSON.stringify(cp));
   if(cp[name].length===n0){var h=jget('ord_hidden','{}');h[name]=h[name]||[];if(h[name].indexOf(pn)<0)h[name].push(pn);localStorage.setItem('ord_hidden',JSON.stringify(h));}
   var dr=getDraft();if(dr[name]&&dr[name].items&&dr[name].items[pn]){delete dr[name].items[pn];saveDraft(dr);}
-  sharedRemove(name,pn);
+  invalSIDX();sharedRemove(name,pn);
   openSup(encodeURIComponent(name));}
 function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
 var PASTREQ=[];
@@ -279,7 +279,7 @@ function renderPastReq(){var box=document.getElementById('pastinbox');if(!box)re
 function addGroupToOrder(gi){var g=window.PREQG&&window.PREQG[gi];if(!g)return;var qi=document.getElementById('grpq_'+gi);var ui=document.getElementById('grpu_'+gi);var qty=qi?qi.value:(''+g.sum);var un=ui?(ui.dataset.u||''):(g.unit||'');var _sup,_prod;if(g.forn){_sup=g.forn;_prod=g.name;}else{var m=resolveReq(g.name);if(m){_sup=m.sup;_prod=m.prod;}else{_sup='DA ABBINARE';_prod=g.name;}}var dr=getDraft();dr[_sup]=dr[_sup]||{items:{},altro:''};dr[_sup].items[_prod]={q:(''+qty),u:un};saveDraft(dr);var _rm=PASTREQ.filter(function(x){return norm2(x.n)===g.norm;});PASTREQ=PASTREQ.filter(function(x){return norm2(x.n)!==g.norm;});persistRemoval(_rm);renderPastReq();alert('✓ In ordine a '+_sup+': '+_prod+' — '+qty+' '+(un||''));}
 function clearGroup(gi){var g=window.PREQG&&window.PREQG[gi];if(!g)return;var _rm=PASTREQ.filter(function(x){return norm2(x.n)===g.norm;});PASTREQ=PASTREQ.filter(function(x){return norm2(x.n)!==g.norm;});persistRemoval(_rm);renderPastReq();}
 function _reqSig(it){return norm2(it.n||'')+'|'+(((it.src||it.wk||'')+'').toLowerCase());}async function persistRemoval(removed){var byPk={};(removed||[]).forEach(function(it){if(!it)return;var pk=it._pk||'pastreq';(byPk[pk]=byPk[pk]||[]).push(_reqSig(it));});for(var pk in byPk){try{var r=await sb('kitchen_meta?k=eq.'+encodeURIComponent(pk)+'&select=v');var its=(r&&r[0]&&r[0].v&&r[0].v.items)?r[0].v.items:[];var budget={};byPk[pk].forEach(function(sg){budget[sg]=(budget[sg]||0)+1;});var kept=[];its.forEach(function(it){var sg=_reqSig(it);if(budget[sg]>0){budget[sg]--;}else{kept.push(it);}});await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:pk,v:{items:kept}})});}catch(e){}}}async function savePastReq(){/* modello per-partita: persistenza per chiave via persistRemoval */}
-async function loadShared(){try{var oc=await sb('kitchen_meta?k=eq.ordcat&select=v');var cat=(oc&&oc[0]&&oc[0].v&&oc[0].v.cat)||[];SHARED={};cat.forEach(function(c){if(!c.forn||!c.prod)return;if(REMOVED[norm2(c.forn)+'|'+norm2(c.prod)])return;(SHARED[c.forn]=SHARED[c.forn]||[]).push({n:c.prod,unit:c.unit||''});});}catch(e){SHARED={};}}
+async function loadShared(){try{var oc=await sb('kitchen_meta?k=eq.ordcat&select=v');var cat=(oc&&oc[0]&&oc[0].v&&oc[0].v.cat)||[];SHARED={};cat.forEach(function(c){if(!c.forn||!c.prod)return;if(REMOVED[norm2(c.forn)+'|'+norm2(c.prod)])return;(SHARED[c.forn]=SHARED[c.forn]||[]).push({n:c.prod,unit:c.unit||''});});if(typeof invalSIDX==='function')invalSIDX();}catch(e){SHARED={};}}
 async function syncCatalog(){try{var ex={};try{var oc=await sb('kitchen_meta?k=eq.ordcat&select=v');((oc&&oc[0]&&oc[0].v&&oc[0].v.cat)||[]).forEach(function(c){if(!c.forn||!c.prod)return;if(REMOVED[norm2(c.forn)+'|'+norm2(c.prod)])return;ex[(c.forn+'|'+c.prod).toLowerCase()]={forn:c.forn,prod:c.prod,unit:c.unit||''};});}catch(e){}allSuppliers().forEach(function(s){productsFor(s.name).forEach(function(p){ex[(s.name+'|'+p.n).toLowerCase()]={forn:s.name,prod:p.n,unit:p.unit||''};});});var cat=Object.keys(ex).map(function(k){return ex[k];});await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'ordcat',v:{cat:cat,at:Date.now()}})});}catch(e){}}
 async function loadRemoved(){try{var rr=await sb('kitchen_meta?k=eq.ordremoved&select=v');var list=(rr&&rr[0]&&rr[0].v&&rr[0].v.list)||[];REMOVED={};list.forEach(function(x){if(x&&x.forn&&x.prod)REMOVED[norm2(x.forn)+'|'+norm2(x.prod)]=1;});}catch(e){REMOVED={};}}
 async function sharedRemove(forn,pn){try{REMOVED[norm2(forn)+'|'+norm2(pn)]=1;var rr=await sb('kitchen_meta?k=eq.ordremoved&select=v');var list=(rr&&rr[0]&&rr[0].v&&rr[0].v.list)||[];if(!list.some(function(x){return norm2(x.forn)===norm2(forn)&&norm2(x.prod)===norm2(pn);}))list.push({forn:forn,prod:pn});await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'ordremoved',v:{list:list}})});var oc=await sb('kitchen_meta?k=eq.ordcat&select=v');var cat=(oc&&oc[0]&&oc[0].v&&oc[0].v.cat)||[];var nf=norm2(forn),nn=norm2(pn);cat=cat.filter(function(c){return !(norm2(c.forn)===nf&&norm2(c.prod)===nn);});await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'ordcat',v:{cat:cat,at:Date.now()}})});if(SHARED[forn])SHARED[forn]=SHARED[forn].filter(function(p){return norm2(p.n)!==nn;});}catch(e){}}
@@ -317,15 +317,17 @@ function renderRiep(items,today){
 }
 function closeRiep(){var b=document.getElementById('riep');b.style.display='none';b.innerHTML='';}
 function printRiep(){window.print();}
-var _SIDX=null;
+var _SIDX=null,_sidxT=null;
+function buildSIDX(){try{var m={};allSuppliers().forEach(function(s){m[s.name]=(s.name+' '+productsFor(s.name).map(function(p){return p.n;}).join(' ')).toLowerCase();});_SIDX=m;}catch(e){_SIDX=null;}}
+function invalSIDX(){_SIDX=null;clearTimeout(_sidxT);_sidxT=setTimeout(buildSIDX,80);}
 function renderList(filter){
   filter=filter||"";const list=document.getElementById('list'),detail=document.getElementById('detail');
   detail.style.display='none';list.style.display='block';document.getElementById('searchwrap').style.display='block';var _pb=document.getElementById('pastinbox');if(_pb)_pb.style.display='';
   const f=filter.trim().toLowerCase();let sup=allSuppliers();
   if(f){
-    if(!_SIDX){_SIDX={};sup.forEach(function(s){_SIDX[s.name]=(s.name+' '+productsFor(s.name).map(function(p){return p.n;}).join(' ')).toLowerCase();});}
-    sup=sup.filter(function(s){var h=_SIDX[s.name];if(h==null){h=(s.name+' '+productsFor(s.name).map(function(p){return p.n;}).join(' ')).toLowerCase();_SIDX[s.name]=h;}return h.indexOf(f)>=0;});
-  } else { _SIDX=null; }
+    if(!_SIDX)buildSIDX();
+    sup=sup.filter(function(s){var h=(_SIDX&&_SIDX[s.name]);if(h==null){h=(s.name+' '+productsFor(s.name).map(function(p){return p.n;}).join(' ')).toLowerCase();}return h.indexOf(f)>=0;});
+  }
   let html=sup.map(s=>{const np=productsFor(s.name).length;const hastel=!!telFor(s);const pend=hasDraft(s.name);
     return '<div class="card" onclick="openSup(\''+encodeURIComponent(s.name)+'\')">'
       +'<div class="sicon">'+esc(s.name.charAt(0))+'</div>'
@@ -415,9 +417,9 @@ function openSup(enc,pfilter){
 function filterProd(enc,val){saveCurrentDraft();openSup(enc,val);const pf=document.getElementById('pf');if(pf){pf.value=val;pf.focus();}}
 function addSupplier(){const name=prompt("Nome nuovo fornitore:");if(!name)return;
   let tel=prompt("Numero WhatsApp (solo cifre, es. 3491234567):")||'';let d=tel.replace(/\D/g,'');if(d&&!d.startsWith('39'))d='39'+d;
-  const a=customSup();a.push({name:name.trim(),tel:d,products:[]});localStorage.setItem('ord_sup',JSON.stringify(a));renderList();}
+  const a=customSup();a.push({name:name.trim(),tel:d,products:[]});localStorage.setItem('ord_sup',JSON.stringify(a));invalSIDX();renderList();}
 function addProduct(enc){const name=decodeURIComponent(enc);const pn=prompt("Nome prodotto:");if(!pn)return;
-  let u=prompt("Unità (lascia vuoto per sceglierla all'ordine):","")||'';const all=customProd();(all[name]=all[name]||[]).push({n:pn.trim(),unit:u.trim()});localStorage.setItem('ord_prod',JSON.stringify(all));sharedRestore(name,pn.trim());saveCurrentDraft();openSup(enc);}
+  let u=prompt("Unità (lascia vuoto per sceglierla all'ordine):","")||'';const all=customProd();(all[name]=all[name]||[]).push({n:pn.trim(),unit:u.trim()});localStorage.setItem('ord_prod',JSON.stringify(all));invalSIDX();sharedRestore(name,pn.trim());saveCurrentDraft();openSup(enc);}
 function inviaOrdine(enc){const name=decodeURIComponent(enc);const s=allSuppliers().find(x=>x.name===name);
   saveCurrentDraft();
   var __um=unmatchedGroups();if(__um.length){var __c=__um.reduce(function(a,b){return a+b.items.length;},0);if(!confirm('⚠️ Ci sono '+__c+' prodotti NON abbinati a nessun fornitore: NON verranno ordinati. Procedo lo stesso con l\'invio di '+name+'?'))return;}
@@ -442,9 +444,9 @@ function buildExport(){const sup=customSup(),prod=customProd(),tel=telMap();let 
   return (sup.length||pk.length||tk.length)?out:'';}
 function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da esportare.\n(Le aggiunte sono i fornitori/prodotti che inserisci a mano con i pulsanti +.)");return;}document.getElementById('exptxt').value=t;document.getElementById('exp').style.display='flex';}
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
-var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},110);});
+var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 11:20</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 12:15</div>
 <div id="bollamodal"></div>
 </body>
 </html>

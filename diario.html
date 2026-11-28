@@ -23,9 +23,12 @@
  #status{font-size:12px;color:var(--muted);margin:2px 0 12px;text-align:center;font-weight:600}
  .newbtn{width:100%;border:1.5px dashed var(--gold);background:#fffdf5;color:#8a6d00;border-radius:13px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;margin-bottom:14px}
  .day{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:13px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
- .dayh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+ .dayh{display:flex;align-items:center;gap:8px;cursor:pointer}
  .dayh .dt{font-size:16px;font-weight:800;flex:1}
  .dayh .wd{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+ .dayh .chev{color:var(--muted);font-size:15px;font-weight:700}
+ .prev{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:6px}
+ .day .body{margin-top:9px}
  .day textarea{width:100%;min-height:150px;border:1px solid #d7d2c6;border-radius:10px;padding:11px;font-size:14.5px;font-family:inherit;line-height:1.5;background:#fffdf9;resize:vertical}
  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
  .btns button{flex:1 1 auto;border:none;border-radius:10px;padding:11px 12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
@@ -50,12 +53,12 @@
  </main>
 </div>
 <div id="toast"></div>
-<div id="verbadge">v 28/11 11:00</div>
+<div id="verbadge">v 28/11 12:00</div>
 <script>
 const SB_URL="https://hxjxbpifboufolhwawkc.supabase.co";
 const SB_KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 const APP_PW="Rachi020817";
-const APP_VER='28/11 11:00';
+const APP_VER='28/11 12:00';
 function el(id){return document.getElementById(id);}
 function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
 function toast(t){var e=el('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('show');},1700);}
@@ -81,16 +84,23 @@ async function loadAll(){el('status').textContent='Caricamento dal cloud…';try
   el('status').textContent='✓ Collegato · '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   render();
  }catch(e){el('status').textContent='⚠️ Problema di collegamento. Controlla internet e riapri.';console.error(e);}}
+var OPEN={};
+function isOpen(date){return OPEN.hasOwnProperty(date)?OPEN[date]:(date===workDay());}
+function toggleDay(date){var ta=el('ta_'+date);if(ta){var o=dayObj(date);if(o)o.text=ta.value;}OPEN[date]=!isOpen(date);render();}
+function preview(t){var line=(t||'').split('\n').map(function(s){return s.trim();}).filter(Boolean)[0]||'';return line.length>64?line.slice(0,64)+'…':line;}
 function render(){
  if(!DAYS.length){el('list').innerHTML='<div class="empty">Ancora nessuna giornata. Tocca <b>＋ Aggiungi giornata di oggi</b>, oppure la scrive Claude dal computer e qui si aggiorna da sola.</div>';return;}
  el('list').innerHTML=DAYS.map(function(d){
+  var op=isOpen(d.date);
   var chip=d.done?'<div class="chip">✓ Fatto'+(d.doneAt?' · '+new Date(d.doneAt).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}):'')+'</div>':'';
   var lastBtn=d.done
    ?'<button class="b-reopen" onclick="reopenDay(\''+d.date+'\')">↩︎ Riapri</button>'
    :'<button class="b-done" onclick="markDone(\''+d.date+'\')">✔ Fine giornata</button>';
-  return '<div class="day'+(d.done?' done':'')+'"><div class="dayh"><div class="dt">'+dLabel(d.date)+'</div><div class="wd">'+dWeek(d.date)+'</div>'+chip+'</div>'+
-   '<textarea id="ta_'+d.date+'" placeholder="Cosa abbiamo fatto oggi…">'+esc(d.text)+'</textarea>'+
-   '<div class="btns"><button class="b-save" onclick="saveDay(\''+d.date+'\')">💾 Salva</button><button class="b-wa" onclick="waDay(\''+d.date+'\')">📲 WhatsApp</button><button class="b-copy" onclick="copyDay(\''+d.date+'\')">📋 Copia</button>'+lastBtn+'</div></div>';
+  var head='<div class="dayh" onclick="toggleDay(\''+d.date+'\')"><div class="dt">'+dLabel(d.date)+'</div><div class="wd">'+dWeek(d.date)+'</div>'+chip+'<span class="chev">'+(op?'▾':'▸')+'</span></div>';
+  var prev=op?'':'<div class="prev">'+(esc(preview(d.text))||'<i>vuoto</i>')+'</div>';
+  var body=op?'<div class="body"><textarea id="ta_'+d.date+'" placeholder="Cosa abbiamo fatto oggi…">'+esc(d.text)+'</textarea>'+
+   '<div class="btns"><button class="b-save" onclick="saveDay(\''+d.date+'\')">💾 Salva</button><button class="b-wa" onclick="waDay(\''+d.date+'\')">📲 WhatsApp</button><button class="b-copy" onclick="copyDay(\''+d.date+'\')">📋 Copia</button>'+lastBtn+'</div></div>':'';
+  return '<div class="day'+(d.done?' done':'')+(op?' open':'')+'">'+head+prev+body+'</div>';
  }).join('');
 }
 function dayObj(date){return DAYS.find(function(d){return d.date===date;})||{};}
