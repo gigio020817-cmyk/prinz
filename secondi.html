@@ -160,7 +160,7 @@
     <input id="q" type="search" placeholder="Cerca piatto o ingrediente&hellip;" autocomplete="off">
   </div>
 </header>
-<div id="sectabs"><button id="tabW1" class="sectab on" onclick="showSecView('w1')">Sett. 1</button><button id="tabW2" class="sectab" onclick="showSecView('w2')">Sett. 2</button><button id="tabVeg" class="sectab" onclick="showSecView('veg')">🌱 Veggie</button><button id="tabCarne" class="sectab" onclick="showSecView('carne')">🥩 Carne</button></div>
+<div id="sectabs"><button id="tabW1" class="sectab on" onclick="showSecView('w1')">Sett. 1</button><button id="tabW2" class="sectab" onclick="showSecView('w2')">Sett. 2</button><button id="tabVeg" class="sectab" onclick="showSecView('veg')">🌱 Veggie</button></div>
 <main><div id="list"></div><div id="detail"></div></main>
 <div id="meatview" style="display:none"></div>
 <footer>Prinz Rudolf &middot; Ricettario Secondi — uso interno cucina</footer>
@@ -196,7 +196,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='16/08 23:40';
+const APP_VER='30/11 13:05';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_sec'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_sec','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https), non come file locale.";return;}
   try{if(localStorage.getItem('pr_av_sec')!=='28/06 08:00'){localStorage.removeItem('pr_pw');localStorage.setItem('pr_av_sec','28/06 08:00');}}catch(_e){}let s=null;try{s=localStorage.getItem('pr_pw')}catch(e){}
@@ -272,7 +272,7 @@ function showSecView(v){if(v!=='carne')SECVIEW=v;
 
 </script>
 <div id="corrModal" class="corrmodal"><div class="corrmbox"><h3>📤 Modifiche da inviare</h3><p>Copia questo testo e mandalo a Gigio (o incollalo a Claude in chat).</p><textarea readonly></textarea><div class="corrmrow"><button class="corrbtn exp" onclick="copyCorr()">Copia</button><button class="corrbtn" onclick="document.getElementById('corrModal').style.display='none'">Chiudi</button></div></div></div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 16/08 23:40</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 30/11 13:05</div>
 
 <script>
 /* Sezione Ordini — Secondi (diviso per settimana) */
@@ -285,6 +285,24 @@ function _esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
 function ordKey(wk,p){return (wk+'|'+p).toLowerCase().replace(/[^a-z0-9]+/g,'_');}
 async function loadOrd(){try{var r=await sb('kitchen_meta?k=eq.'+_REC+'&select=v');var v=(r&&r[0]&&r[0].v)?r[0].v:{};ORD=v.items||{};WKNOTE=v.notes||{};}catch(e){ORD={};WKNOTE={};}_ordLoaded=true;}
 function ordSave(){clearTimeout(_ordT);_ordT=setTimeout(function(){sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:_REC,v:{items:ORD,notes:WKNOTE}})}).catch(function(){});},600);}
+/* --- Prodotti aggiunti dallo chef (persistono in cloud) --- */
+var SEC_CHEF_PW='prinzchef';
+var ORDADD={s1:[],s2:[]},_addLoaded=false;
+async function loadOrdAdd(){try{var r=await sb('kitchen_meta?k=eq.secondiordadd&select=v');var v=(r&&r[0]&&r[0].v)?r[0].v:{};ORDADD={s1:(v.s1||[]),s2:(v.s2||[])};}catch(e){ORDADD={s1:[],s2:[]};}_addLoaded=true;}
+async function saveOrdAdd(){try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'secondiordadd',v:{s1:ORDADD.s1,s2:ORDADD.s2}})});}catch(e){alert('Non salvato, controlla internet');}}
+function applyOrdAdd(){var map={s1:'Settimana 1',s2:'Settimana 2'};['s1','s2'].forEach(function(wk){(ORDADD[wk]||[]).forEach(function(it){var g=map[wk];if(!ORDLIST[g])ORDLIST[g]=[];if(ORDLIST[g].indexOf(it.n)<0)ORDLIST[g].push(it.n);if(it.cat)CATEG.p2c[it.n]=it.cat;});});}
+async function addProdChef(){
+  var pw=prompt('Password chef per aggiungere un prodotto:');if(pw===null)return;if(pw!==SEC_CHEF_PW){alert('Password errata');return;}
+  var n=prompt('Nome del prodotto nuovo:');if(!n||!n.trim())return;n=n.trim();
+  var cats=CATEG.order;var list=cats.map(function(c,i){return (i+1)+') '+c;}).join('\n');
+  var ci=prompt('In quale categoria?\n'+list,'5');if(ci===null)return;ci=parseInt(ci,10);if(isNaN(ci)||ci<1||ci>cats.length){alert('Numero categoria non valido');return;}
+  var cat=cats[ci-1];
+  var wk=prompt('In quale settimana? scrivi 1, 2 oppure 3 (entrambe)','3');if(wk===null)return;wk=(''+wk).trim();
+  var targets=wk==='1'?['s1']:(wk==='2'?['s2']:['s1','s2']);
+  targets.forEach(function(t){ORDADD[t]=ORDADD[t]||[];if(!ORDADD[t].some(function(x){return (x.n||'').toLowerCase()===n.toLowerCase();}))ORDADD[t].push({n:n,cat:cat});});
+  await saveOrdAdd();applyOrdAdd();renderOrd();
+  alert('Aggiunto ✓ — "'+n+'" ('+cat+') ora è nella lista'+(targets.length>1?' (Sett. 1 e 2)':(' (Sett. '+wk+')')));
+}
 function ordGet(k){var o=ORD[k]||{q:0,u:'pz'};if(KFIX[k])return {q:o.q||0,u:KFIX[k]};return o;}
 function ordBlocked(){return false;}
 function ordBanner(){return ordBlocked()?'<div style="background:#c0392b;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-weight:800;text-align:center;font-size:13px">⛔ Ordini chiusi (dopo le 12:30). Riprova domani mattina.</div>':'';}
@@ -294,8 +312,10 @@ function ordNote(wk,t){WKNOTE[wk]=t;ordSave();}
 function ordToggleCat(btn){var box=btn.nextElementSibling;if(!box)return;var open=box.style.display!=='none';box.style.display=open?'none':'block';var ar=btn.querySelector('.catar');if(ar)ar.textContent=open?'\u25b8':'\u25be';}
 function openOrd(){document.getElementById('ordov').style.display='flex';renderOrd();}
 function closeOrd(){document.getElementById('ordov').style.display='none';}
-function renderOrd(){var v=document.getElementById('ordbody');if(!_ordLoaded){v.innerHTML='<div class="ordwrap">Carico\u2026</div>';loadOrd().then(function(){renderOrd();});return;}
+function renderOrd(){var v=document.getElementById('ordbody');if(!_ordLoaded||!_addLoaded){v.innerHTML='<div class="ordwrap">Carico\u2026</div>';Promise.all([_ordLoaded?Promise.resolve():loadOrd(),_addLoaded?Promise.resolve():loadOrdAdd()]).then(function(){renderOrd();});return;}
+ applyOrdAdd();
  var h='<div class="ordwrap">'+ordBanner()+'<div class="ordintro">Scegli la settimana, apri una categoria e segna le quantit\u00e0 con le freccette (pz/kg/cart). In fondo a ogni settimana ci sono le note. Poi invia allo chef.</div>';
+ h+='<button class="ordcat" style="background:#eef6ee;border-color:#9bbf9b;color:#2e6b2e;margin-bottom:6px" onclick="addProdChef()">\u2795 Aggiungi prodotto (chef)</button>';
  _GRP.forEach(function(g){var gname=g[0],wk=g[1];var items=ORDLIST[gname]||[];
   h+='<div class="ordsec">\ud83d\uded2 '+_esc(gname)+'</div>';
   CATEG.order.forEach(function(cat){var inCat=items.filter(function(p){return CATEG.p2c[p]===cat;});if(!inCat.length)return;
