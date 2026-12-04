@@ -48,6 +48,16 @@ header h1{margin:0;font-size:19px;font-weight:800}header p{margin:4px 0 0;font-s
 .foot{padding:12px 14px;border-top:1px solid var(--line);display:flex;gap:8px}
 .badge{position:fixed;bottom:6px;right:8px;font-size:10px;color:#bbb}
 #status{font-size:12px}
+.gal{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.gal .ph{width:94px}
+.gal img{width:94px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.gal .cap{font-size:11px;color:var(--muted);margin-top:2px;text-align:center;line-height:1.2}
+.fedit{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.fedit .ph{position:relative;width:94px}
+.fedit .ph img{width:94px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.fedit .ph .rm{position:absolute;top:-7px;right:-7px;background:#c0392b;color:#fff;border:none;border-radius:50%;width:22px;height:22px;font-size:13px;cursor:pointer;line-height:1}
+.fedit .ph input.capin{width:94px;font-size:11px;padding:3px 4px;margin-top:3px;border:1px solid var(--line);border-radius:6px}
+.addph{border:1px dashed #c3b7a6;background:#faf7f2;border-radius:10px;padding:9px 12px;font-size:14px;cursor:pointer;color:#7a6f5c;margin-top:6px}
 </style></head><body>
 <header><h1>🍽️ Cene & Eventi</h1><p>Le cene in arrivo: chi sono, quanti, il menu. Aggiornato dallo chef.</p></header>
 <div style="max-width:680px;margin:10px auto 0;padding:0 14px"><a href="serate-gourmet.html" style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e5e0dc;border-left:4px solid #c9a227;border-radius:12px;padding:12px 14px;text-decoration:none;color:#1a1a1a;font-weight:800">🍾 <span style="flex:1">Serate Gourmet<small style="display:block;font-weight:500;color:#8a8378;font-size:12px">menu, ricette e foto delle serate</small></span><span style="color:#c9a227;font-weight:800">›</span></a></div>
@@ -71,16 +81,20 @@ header h1{margin:0;font-size:19px;font-weight:800}header p{margin:4px 0 0;font-s
     <label>N° coperti</label><input id="f_pax" inputmode="numeric" placeholder="es. 25">
     <label>Intolleranze / note (per la cucina)</label><textarea id="f_note" placeholder="es. 2 celiaci, 1 senza lattosio, tavolo unico…"></textarea>
     <label>Menu — una portata per riga</label><textarea id="f_menu" placeholder="Antipasto…&#10;Primo…&#10;Secondo…&#10;Dessert…"></textarea>
+    <label>Foto dei piatti (facoltative)</label>
+    <div class="fedit" id="fphotos"></div>
+    <button type="button" class="addph" id="addphbtn" onclick="pickPhoto()">＋ Aggiungi foto</button>
+    <input type="file" id="phinput" accept="image/*" style="display:none" onchange="onPhoto(event)">
   </div>
   <div class="foot"><button class="btn s" onclick="closeForm()">Annulla</button><button class="btn p" style="margin-left:auto" onclick="saveForm()">Salva</button></div>
 </div></div>
-<div class="badge">v 05/11 11:30</div>
+<div class="badge">v 04/12 10:00</div>
 <script>
-const APP_VER='05/11 11:30';
+const APP_VER='04/12 10:00';
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 const EDITPW="chefprinz";
 function sb(path,opt){opt=opt||{};var h=Object.assign({apikey:KEY,'Content-Type':'application/json'},opt.headers||{});return fetch(SB+'/rest/v1/'+path,Object.assign({},opt,{headers:h}));}
-var C=[],AVVISO='',EDIT=false,_t=null,EDITING=null,OPEN=null;
+var C=[],AVVISO='',EDIT=false,_t=null,EDITING=null,OPEN=null,FPHOTOS=[];
 const MESI=['GEN','FEB','MAR','APR','MAG','GIU','LUG','AGO','SET','OTT','NOV','DIC'];
 const GIORNI=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
 function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -136,6 +150,7 @@ function card(c,past){
   if(c.menu&&c.menu.trim()){h+='<div class="menu">'+c.menu.split('\n').map(function(l){l=l.trim();if(!l)return '';var head=/[A-ZÀ-Þ]/.test(l)&&!/[a-zà-ÿ]/.test(l);return head?'<div class="mhead">'+esc(l)+'</div>':'<div class="mline">'+esc(l)+'</div>';}).join('')+'</div>';}
   else{h+='<div class="val muted">Menu non ancora inserito.</div>';}
   h+='</div>';
+  if(c.photos&&c.photos.length){h+='<div class="row"><div class="lbl">Foto dei piatti</div><div class="gal">'+c.photos.map(function(p){return '<div class="ph"><img src="'+p.src+'">'+(p.cap?'<div class="cap">'+esc(p.cap)+'</div>':'')+'</div>';}).join('')+'</div></div>';}
   if(EDIT)h+='<div class="eact"><button onclick="openForm(\''+c.id+'\')">✏️ Modifica</button><button onclick="delCena(\''+c.id+'\')" style="color:#c0392b">🗑 Elimina</button></div>';
   h+='</div></div>';
   return h;
@@ -151,16 +166,23 @@ function openForm(id){
   document.getElementById('f_pax').value=c.pax||'';
   document.getElementById('f_note').value=c.note||'';
   document.getElementById('f_menu').value=c.menu||'';
+  FPHOTOS=(c.photos||[]).map(function(p){return {src:p.src,cap:p.cap||''};});
+  renderFEdit();
   document.getElementById('modal').classList.add('on');
 }
 function closeForm(){document.getElementById('modal').classList.remove('on');}
 function saveForm(){
-  var o={date:document.getElementById('f_date').value,time:document.getElementById('f_time').value.trim(),name:document.getElementById('f_name').value.trim(),pax:document.getElementById('f_pax').value.trim(),note:document.getElementById('f_note').value.trim(),menu:document.getElementById('f_menu').value};
+  var o={date:document.getElementById('f_date').value,time:document.getElementById('f_time').value.trim(),name:document.getElementById('f_name').value.trim(),pax:document.getElementById('f_pax').value.trim(),note:document.getElementById('f_note').value.trim(),menu:document.getElementById('f_menu').value,photos:FPHOTOS.slice()};
   if(!o.date){alert('Metti almeno la data.');return;}
   if(EDITING){var c=C.find(function(x){return x.id===EDITING;});Object.assign(c,o);}
   else{o.id=uid();C.push(o);OPEN=o.id;}
   save();render();closeForm();
 }
 function delCena(id){var c=C.find(function(x){return x.id===id;});if(!confirm('Eliminare la cena "'+(c&&c.name||'')+'"?'))return;C=C.filter(function(x){return x.id!==id;});save();render();}
+function renderFEdit(){var el=document.getElementById('fphotos');if(!el)return;el.innerHTML=FPHOTOS.map(function(p,i){return '<div class="ph"><button type="button" class="rm" onclick="removePhoto('+i+')">×</button><img src="'+p.src+'"><input class="capin" placeholder="nome piatto" value="'+esc(p.cap||'')+'" oninput="capChange('+i+',this.value)"></div>';}).join('');}
+function pickPhoto(){document.getElementById('phinput').click();}
+function onPhoto(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;var r=new FileReader();r.onload=function(){var img=new Image();img.onload=function(){var mx=900,w=img.width,h=img.height;if(w>mx||h>mx){if(w>=h){h=Math.round(h*mx/w);w=mx;}else{w=Math.round(w*mx/h);h=mx;}}var cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);var data=cv.toDataURL('image/jpeg',0.72);FPHOTOS.push({src:data,cap:''});renderFEdit();};img.src=r.result;};r.readAsDataURL(f);}
+function removePhoto(i){FPHOTOS.splice(i,1);renderFEdit();}
+function capChange(i,v){if(FPHOTOS[i])FPHOTOS[i].cap=v;}
 load();
 </script></body></html>
