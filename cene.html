@@ -13,7 +13,10 @@ header h1{margin:0;font-size:19px;font-weight:800}header p{margin:4px 0 0;font-s
 .muted{color:var(--muted);font-size:12px}
 .sect{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 2px 6px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
-.card.past{opacity:.55}
+.card.past .nm{color:#9a948a}
+.gal img{cursor:zoom-in}
+#phlight{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100;align-items:center;justify-content:center;padding:14px}
+#phlight img{max-width:100%;max-height:100%;border-radius:10px}
 .chd{padding:12px 13px;display:flex;gap:10px;align-items:center;cursor:pointer}
 .datebox{flex:0 0 auto;width:52px;text-align:center;background:#f3e9e9;border:1px solid #e7d3d6;border-radius:10px;padding:6px 2px}
 .datebox .d{font-size:20px;font-weight:800;color:var(--wine);line-height:1}
@@ -88,9 +91,9 @@ header h1{margin:0;font-size:19px;font-weight:800}header p{margin:4px 0 0;font-s
   </div>
   <div class="foot"><button class="btn s" onclick="closeForm()">Annulla</button><button class="btn p" style="margin-left:auto" onclick="saveForm()">Salva</button></div>
 </div></div>
-<div class="badge">v 04/12 10:00</div>
+<div class="badge">v 05/12 16:00</div>
 <script>
-const APP_VER='04/12 10:00';
+const APP_VER='05/12 16:00';
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 const EDITPW="chefprinz";
 function sb(path,opt){opt=opt||{};var h=Object.assign({apikey:KEY,'Content-Type':'application/json'},opt.headers||{});return fetch(SB+'/rest/v1/'+path,Object.assign({},opt,{headers:h}));}
@@ -150,7 +153,7 @@ function card(c,past){
   if(c.menu&&c.menu.trim()){h+='<div class="menu">'+c.menu.split('\n').map(function(l){l=l.trim();if(!l)return '';var head=/[A-ZÀ-Þ]/.test(l)&&!/[a-zà-ÿ]/.test(l);return head?'<div class="mhead">'+esc(l)+'</div>':'<div class="mline">'+esc(l)+'</div>';}).join('')+'</div>';}
   else{h+='<div class="val muted">Menu non ancora inserito.</div>';}
   h+='</div>';
-  if(c.photos&&c.photos.length){h+='<div class="row"><div class="lbl">Foto dei piatti</div><div class="gal">'+c.photos.map(function(p){return '<div class="ph"><img src="'+p.src+'">'+(p.cap?'<div class="cap">'+esc(p.cap)+'</div>':'')+'</div>';}).join('')+'</div></div>';}
+  if(c.photos&&c.photos.length){h+='<div class="row"><div class="lbl">Foto dei piatti</div><div class="gal">'+c.photos.map(function(p){return '<div class="ph"><img src="'+p.src+'" onclick="openPhoto(this.src)">'+(p.cap?'<div class="cap">'+esc(p.cap)+'</div>':'')+'</div>';}).join('')+'</div></div>';}
   if(EDIT)h+='<div class="eact"><button onclick="openForm(\''+c.id+'\')">✏️ Modifica</button><button onclick="delCena(\''+c.id+'\')" style="color:#c0392b">🗑 Elimina</button></div>';
   h+='</div></div>';
   return h;
@@ -185,4 +188,6 @@ function onPhoto(e){var f=e.target.files&&e.target.files[0];e.target.value='';if
 function removePhoto(i){FPHOTOS.splice(i,1);renderFEdit();}
 function capChange(i,v){if(FPHOTOS[i])FPHOTOS[i].cap=v;}
 load();
-</script></body></html>
+</script><div id="phlight" onclick="closePhoto()"></div>
+<script>function openPhoto(s){var l=document.getElementById('phlight');l.innerHTML='<span style="position:fixed;top:10px;right:18px;color:#fff;font-size:32px;font-weight:800">&times;</span><img src="'+s+'">';l.style.display='flex';}function closePhoto(){var l=document.getElementById('phlight');l.style.display='none';l.innerHTML='';}</script>
+</body></html>
