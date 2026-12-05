@@ -239,7 +239,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='05/12 10:00';
+const APP_VER='05/12 11:30';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -314,10 +314,12 @@ function renderRiep(items,today){
  var dl=today.split('-').reverse().join('/');
  var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div><div id="riepsheet"><div class="riept">RIEPILOGO ORDINI — '+dl+'</div><div class="rieps">Prinz Rudolf · chi ha ordinato cosa — controllate cosa manca</div>';
  if(!reps.length){h+='<div class="riepempty">Nessun ordine ricevuto oggi. (I reparti mandano la loro lista dalle app ricette.)</div>';}
- reps.forEach(function(rp){h+='<div class="riepgrp"><div class="riepgh">'+esc(rp)+'</div>';byRep[rp].sort(function(a,b){return (a.n||'').localeCompare(b.n||'');}).forEach(function(x){h+='<div class="riepit"><span class="riepck">☐</span><span class="riepn">'+esc(x.n)+'</span><span class="riepq">'+esc(x.q)+' '+esc(x.u)+'</span></div>';});h+='</div>';});
+ reps.forEach(function(rp){h+='<div class="riepgrp"><div class="riepgh">'+esc(rp)+'</div>';byRep[rp].sort(function(a,b){return (a.n||'').localeCompare(b.n||'');}).forEach(function(x){if(_isNote(x)){var sp=_splitNote(x.n);h+='<div class="riepit" style="background:#fff8e6"><span class="riepn" style="font-weight:800">'+esc(sp.head)+'</span></div>';sp.parts.forEach(function(p){h+='<div class="riepit"><span class="riepck">☐</span><span class="riepn">'+esc(p)+'</span></div>';});}else{h+='<div class="riepit"><span class="riepck">☐</span><span class="riepn">'+esc(x.n)+'</span><span class="riepq">'+esc(x.q)+' '+esc(x.u)+'</span></div>';}});h+='</div>';});
  h+='<div class="riepfoot">Totale righe: '+items.length+' · Firma: __________________</div></div></div>';
  document.getElementById('riep').innerHTML=h;
 }
+function _isNote(x){return (!x.q && !x.u) && /^\s*📝/.test(x.n||'');}
+function _splitNote(n){var idx=(n||'').indexOf(':');var head=idx>=0?n.slice(0,idx+1):'';var body=idx>=0?n.slice(idx+1):n;body=body.replace(/\)\s*/g,')\n').replace(/[,;]\s*/g,'\n');var parts=body.split('\n').map(function(s){return s.trim();}).filter(function(s){return s;});return {head:(head||'📝 Nota').trim(),parts:parts};}
 function _oFmtAt(iso){try{var d=new Date(iso);var p=function(n){return ('0'+n).slice(-2);};return p(d.getDate())+'/'+p(d.getMonth()+1)+' · '+p(d.getHours())+':'+p(d.getMinutes());}catch(e){return iso||'';}}
 async function openOrdReport(){
  var box=document.getElementById('riep');box.style.display='flex';
@@ -342,7 +344,7 @@ function renderOrdReport(rows){
   byP[p].forEach(function(r){var v=r.v||{};var its=v.items||[];
    h+='<details style="margin:4px 0;border:1px solid #eee;border-radius:8px;padding:5px 9px"><summary style="cursor:pointer;font-weight:700;font-size:13px;color:#333">'+_oFmtAt(v.at)+(v.src?' · '+esc(v.src):'')+' · '+its.length+' voci</summary>';
    if(!its.length){h+='<div style="font-size:12px;color:#888;padding:3px 0">(solo nota, nessun articolo)</div>';}
-   its.forEach(function(it){h+='<div class="riepit"><span class="riepn">'+esc(it.n)+'</span><span class="riepq">'+esc(it.q||'')+' '+esc(it.u||'')+'</span></div>';});
+   its.forEach(function(it){if(_isNote(it)){var sp=_splitNote(it.n);h+='<div class="riepit" style="background:#fff8e6"><span class="riepn" style="font-weight:800">'+esc(sp.head)+'</span></div>';sp.parts.forEach(function(p){h+='<div class="riepit"><span class="riepn">'+esc(p)+'</span></div>';});}else{h+='<div class="riepit"><span class="riepn">'+esc(it.n)+'</span><span class="riepq">'+esc(it.q||'')+' '+esc(it.u||'')+'</span></div>';}});
    h+='</details>';
   });
   h+='</div>';
@@ -484,7 +486,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 05/12 10:00</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 05/12 11:30</div>
 <div id="bollamodal"></div>
 </body>
 </html>
