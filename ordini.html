@@ -131,6 +131,7 @@
 .preqq{width:54px;padding:4px 6px;border:1px solid #ccc;border-radius:8px;font-size:13px;margin-right:4px}.prequ{padding:4px 8px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;font-size:12px;font-weight:700;cursor:pointer;margin-right:4px}
 .preqbadge{display:inline-block;background:#c9a227;color:#3a2c00;font-size:11px;font-weight:800;padding:1px 7px;border-radius:10px;margin-left:6px}.preqsub{font-size:11px;color:#666;margin-top:2px}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <div id="lock">
@@ -239,7 +240,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='05/12 18:00';
+const APP_VER='05/12 18:45';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -382,23 +383,42 @@ function renderResoconto(draft){
 }
 function closeRiep(){var b=document.getElementById('riep');b.style.display='none';b.innerHTML='';}
 function printRiep(){
- var el=document.getElementById('riepsheet');
- if(!el){try{window.print();}catch(e){}return;}
- var css='body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1a1a1a;margin:16px;line-height:1.4}'
-  +'.riept{font-size:19px;font-weight:800}.rieps{font-size:12px;color:#555;margin-bottom:12px}'
-  +'.riepgrp{margin-bottom:12px;page-break-inside:avoid}.riepgh{font-weight:800;font-size:15px;text-transform:uppercase;border-bottom:2px solid #000;padding-bottom:3px;margin-bottom:5px}'
-  +'.riepit{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #eee}.riepn{flex:1}.riepq{white-space:nowrap;font-weight:700}'
-  +'.riepck{display:none}.riepfoot{margin-top:10px;color:#555}.riepempty{color:#777}'
-  +'details{margin:4px 0}summary{font-weight:700;cursor:default}'
-  +'.noprint{position:sticky;top:0;background:#7a1f2b;color:#fff;padding:10px;text-align:center;margin:-16px -16px 14px}'
-  +'.noprint button{font-size:16px;font-weight:800;padding:9px 20px;border:none;border-radius:8px;background:#fff;color:#7a1f2b;cursor:pointer}'
-  +'@media print{.noprint{display:none!important}}';
- var w=window.open('','_blank');
- if(!w){alert("Per stampare consenti le finestre pop-up per questo sito, oppure usa Condividi → Stampa.");return;}
- w.document.open();
- w.document.write('<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Stampa</title><style>'+css+'</style></head><body><div class="noprint"><button onclick="window.print()">🖨️ Stampa / Salva PDF</button></div>'+el.innerHTML+'</body></html>');
- w.document.close();w.focus();
- setTimeout(function(){try{w.print();}catch(e){}},400);
+ var el=document.getElementById('riepsheet'); if(!el)return;
+ if(!(window.jspdf&&window.jspdf.jsPDF)){alert("Un attimo: sto caricando il modulo PDF. Riprova tra 2 secondi (serve la connessione).");return;}
+ try{
+  var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  var W=210,M=14,y=18;
+  function chk(h){if(y+(h||0)>285){doc.addPage();y=18;}}
+  var tx=function(e){return e?(e.textContent||'').replace(/\s+/g,' ').trim():'';};
+  var t=el.querySelector('.riept'); if(t){doc.setFont(undefined,'bold');doc.setFontSize(15);doc.setTextColor(20);doc.text(tx(t),M,y);y+=7;}
+  var s=el.querySelector('.rieps'); if(s){doc.setFont(undefined,'normal');doc.setFontSize(9);doc.setTextColor(120);var sl=doc.splitTextToSize(tx(s),W-2*M);doc.text(sl,M,y);y+=4*sl.length+3;doc.setTextColor(20);}
+  var grps=el.querySelectorAll('.riepgrp');
+  if(!grps.length){var em=el.querySelector('.riepempty');if(em){doc.setFontSize(10);doc.text(doc.splitTextToSize(tx(em),W-2*M),M,y);y+=6;}}
+  grps.forEach(function(g){
+   chk(12);
+   var gh=g.querySelector('.riepgh'); if(gh){doc.setFont(undefined,'bold');doc.setFontSize(12);doc.text(tx(gh),M,y);doc.setLineWidth(0.3);doc.line(M,y+1.5,W-M,y+1.5);y+=7;}
+   g.querySelectorAll('.riepit').forEach(function(it){
+    chk(6);
+    var nE=it.querySelector('.riepn'),qE=it.querySelector('.riepq');
+    var n=nE?tx(nE):tx(it),q=qE?tx(qE):'';
+    doc.setFont(undefined,'normal');doc.setFontSize(10.5);
+    var nx=doc.splitTextToSize(n,W-2*M-(q?26:2));
+    doc.text(nx,M,y);
+    if(q){doc.text(q,W-M,y,{align:'right'});}
+    y+=4.6*nx.length;
+   });
+   y+=3;
+  });
+  var ft=el.querySelector('.riepfoot'); if(ft){chk(8);y+=2;doc.setFontSize(9);doc.setTextColor(120);doc.text(tx(ft),M,y);}
+  var blob=doc.output('blob');
+  var fname='Prinz-ordine.pdf';
+  var file=null; try{file=new File([blob],fname,{type:'application/pdf'});}catch(_e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+   navigator.share({files:[file],title:'Prinz Rudolf'}).catch(function(){});
+  }else{
+   var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},6000);
+  }
+ }catch(e){alert('Non riesco a creare il PDF: '+(e&&e.message||e));}
 }
 var _SIDX=null,_NP={},_sidxT=null;
 function buildSIDX(){try{var m={},np={};allSuppliers().forEach(function(s){var ps=productsForSup(s);m[s.name]=(s.name+' '+ps.map(function(p){return p.n;}).join(' ')).toLowerCase();np[s.name]=ps.length;});_SIDX=m;_NP=np;}catch(e){_SIDX=null;}}
@@ -532,7 +552,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 05/12 18:00</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 05/12 18:45</div>
 <div id="bollamodal"></div>
 </body>
 </html>
