@@ -149,7 +149,7 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
     <input id="q" type="search" placeholder="Cerca fornitore o prodotto&hellip;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
   </div>
-  <button id="riepBtn" onclick="openRiep()" style="margin-top:8px;border:1.5px solid #c9a227;background:transparent;color:#c9a227;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;white-space:nowrap">&#128203; Riepilogo &mdash; chi ha ordinato cosa</button>
+  <button id="riepBtn" onclick="openRiep()" style="margin-top:8px;border:1.5px solid #c9a227;background:transparent;color:#c9a227;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;white-space:nowrap">&#128203; Riepilogo &mdash; chi ha ordinato cosa</button><button id="orepBtn" onclick="openOrdReport()" style="margin-top:8px;margin-left:6px;border:1.5px solid #2e7d46;background:transparent;color:#2e7d46;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;white-space:nowrap">&#128221; Report ricevuti (chi &amp; quando)</button>
 </header>
 <main><div id="reminder"></div><div id="pastinbox"></div><div id="list"></div><div id="detail"></div></main>
 <footer>Prinz Rudolf &middot; Ordini &mdash; uso interno</footer>
@@ -239,7 +239,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='28/11 13:40';
+const APP_VER='05/12 10:00';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -316,6 +316,38 @@ function renderRiep(items,today){
  if(!reps.length){h+='<div class="riepempty">Nessun ordine ricevuto oggi. (I reparti mandano la loro lista dalle app ricette.)</div>';}
  reps.forEach(function(rp){h+='<div class="riepgrp"><div class="riepgh">'+esc(rp)+'</div>';byRep[rp].sort(function(a,b){return (a.n||'').localeCompare(b.n||'');}).forEach(function(x){h+='<div class="riepit"><span class="riepck">☐</span><span class="riepn">'+esc(x.n)+'</span><span class="riepq">'+esc(x.q)+' '+esc(x.u)+'</span></div>';});h+='</div>';});
  h+='<div class="riepfoot">Totale righe: '+items.length+' · Firma: __________________</div></div></div>';
+ document.getElementById('riep').innerHTML=h;
+}
+function _oFmtAt(iso){try{var d=new Date(iso);var p=function(n){return ('0'+n).slice(-2);};return p(d.getDate())+'/'+p(d.getMonth()+1)+' · '+p(d.getHours())+':'+p(d.getMinutes());}catch(e){return iso||'';}}
+async function openOrdReport(){
+ var box=document.getElementById('riep');box.style.display='flex';
+ box.innerHTML='<div class="riepbox"><div class="riephd">Carico…</div></div>';
+ try{
+  var rows=await sb('kitchen_meta?k=like.'+encodeURIComponent('ordhist|')+'*&select=k,v');
+  rows=rows||[];
+  rows.sort(function(a,b){return ((b.v&&b.v.at)||'').localeCompare((a.v&&a.v.at)||'');});
+  var cnt={},keep=[],del=[];
+  rows.forEach(function(r){var by=((r.v&&r.v.by)||'—');cnt[by]=(cnt[by]||0)+1;if(cnt[by]<=3){keep.push(r);}else{del.push(r.k);}});
+  del.forEach(function(k){sb('kitchen_meta?k=eq.'+encodeURIComponent(k),{method:'DELETE'}).catch(function(){});});
+  renderOrdReport(keep);
+ }catch(e){box.innerHTML='<div class="riepbox"><div class="riephd">⚠️ Errore di collegamento</div><div style="padding:0 20px 18px"><button class="riepx" onclick="closeRiep()">Chiudi</button></div></div>';}
+}
+function renderOrdReport(rows){
+ var byP={};rows.forEach(function(r){var by=((r.v&&r.v.by)||'—');(byP[by]=byP[by]||[]).push(r);});
+ var ppl=Object.keys(byP).sort();
+ var h='<div class="riepbox"><div class="riepbar"><button class="riepx" onclick="closeRiep()">Chiudi</button></div><div id="riepsheet"><div class="riept">&#128221; REPORT ORDINI RICEVUTI</div><div class="rieps">Ultimi 3 invii per persona · tocca una riga per vedere cosa ha mandato</div>';
+ if(!ppl.length){h+='<div class="riepempty">Ancora nessun invio registrato. (Compare appena un reparto manda la lista dalle app ricette.)</div>';}
+ ppl.forEach(function(p){
+  h+='<div class="riepgrp"><div class="riepgh">'+esc(p)+'</div>';
+  byP[p].forEach(function(r){var v=r.v||{};var its=v.items||[];
+   h+='<details style="margin:4px 0;border:1px solid #eee;border-radius:8px;padding:5px 9px"><summary style="cursor:pointer;font-weight:700;font-size:13px;color:#333">'+_oFmtAt(v.at)+(v.src?' · '+esc(v.src):'')+' · '+its.length+' voci</summary>';
+   if(!its.length){h+='<div style="font-size:12px;color:#888;padding:3px 0">(solo nota, nessun articolo)</div>';}
+   its.forEach(function(it){h+='<div class="riepit"><span class="riepn">'+esc(it.n)+'</span><span class="riepq">'+esc(it.q||'')+' '+esc(it.u||'')+'</span></div>';});
+   h+='</details>';
+  });
+  h+='</div>';
+ });
+ h+='</div></div>';
  document.getElementById('riep').innerHTML=h;
 }
 function closeRiep(){var b=document.getElementById('riep');b.style.display='none';b.innerHTML='';}
@@ -452,7 +484,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 28/11 13:40</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 05/12 10:00</div>
 <div id="bollamodal"></div>
 </body>
 </html>
