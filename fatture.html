@@ -62,14 +62,28 @@ function kind(cat){cat=(cat||'').toLowerCase();if(cat.indexOf('fattura')>=0)retu
 // Scarica la lista leggera (senza immagini). Ritenta se il database va in timeout (500),
 // così non resta mai bloccata su "carico…".
 async function fetchDocs(){
-  var sel='k,forn:v->>forn,data:v->>data,cat:v->>cat,imp:v->>importo,note:v->>note,del:v->>deleted';
-  var url=SB+'/rest/v1/kitchen_meta?k=like.maracq*&select='+encodeURIComponent(sel);
-  for(var a=0;a<4;a++){
+  // 1) rubrica leggera (veloce, scala con gli anni): una riga sola, senza i PDF
+  for(var a=0;a<3;a++){
     try{
-      var res=await fetch(url,{headers:{apikey:KEY},cache:'no-store'});
-      if(res.ok){var arr=await res.json();if(Array.isArray(arr))return arr;}
+      var res=await fetch(SB+'/rest/v1/kitchen_meta?k=eq.maracqidx&select=v',{headers:{apikey:KEY},cache:'no-store'});
+      if(res.ok){var j=await res.json();
+        if(Array.isArray(j)&&j[0]&&j[0].v&&Array.isArray(j[0].v.items)){
+          return j[0].v.items.map(function(it){return {k:it.k,forn:it.forn,data:it.data,cat:it.cat,imp:it.importo,note:it.note,del:null};});
+        }
+        if(Array.isArray(j)&&j.length===0)break; // rubrica non ancora creata -> riserva
+      }
     }catch(e){}
-    await new Promise(function(r){setTimeout(r,500*(a+1));});
+    await new Promise(function(r){setTimeout(r,400*(a+1));});
+  }
+  // 2) riserva: query completa come prima, con ritento
+  var sel='k,forn:v->>forn,data:v->>data,cat:v->>cat,imp:v->>importo,note:v->>note,del:v->>deleted';
+  var url=SB+'/rest/v1/kitchen_meta?k=like.maracq%7C*&select='+encodeURIComponent(sel);
+  for(var b=0;b<4;b++){
+    try{
+      var res2=await fetch(url,{headers:{apikey:KEY},cache:'no-store'});
+      if(res2.ok){var arr=await res2.json();if(Array.isArray(arr))return arr;}
+    }catch(e){}
+    await new Promise(function(r){setTimeout(r,500*(b+1));});
   }
   return null;
 }
