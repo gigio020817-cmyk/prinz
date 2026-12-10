@@ -47,9 +47,9 @@ html.emb header{display:none}
   <div id="list"></div>
   <div class="hint">Le fatture si caricano dall'app <b>Acquisti · Martina</b> scegliendo «Tipo → Fattura» e scrivendo l'imponibile. Qui vengono confrontate in automatico con le bolle (DDT) dello stesso fornitore. 🔗 apre il documento.</div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 17/11 10:10</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 10/12 09:00</div>
 <script>
-var APP_VER='17/11 10:10';
+var APP_VER='10/12 09:00';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_fat'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_fat','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -59,16 +59,46 @@ var MESE2={ '01':'Gennaio','02':'Febbraio','03':'Marzo','04':'Aprile','05':'Magg
 function meseLbl(m){var p=m.split('-');return (MESE2[p[1]]||p[1])+' '+p[0];}
 var DOCS=[],OPEN={},MESI=[];
 function kind(cat){cat=(cat||'').toLowerCase();if(cat.indexOf('fattura')>=0)return 'fattura';if(cat.indexOf('accredito')>=0)return 'nota';if(cat.indexOf('scontrino')>=0||cat.indexOf('altro')>=0)return 'altro';return 'bolla';}
-async function load(){
-  document.getElementById('st').textContent='carico…';
-  var rows=await fetch(SB+'/rest/v1/kitchen_meta?k=like.maracq*&select=k,forn:v->>forn,data:v->>data,cat:v->>cat,imp:v->>importo,note:v->>note,del:v->>deleted',{headers:{apikey:KEY}}).then(r=>r.json());
+// Scarica la lista leggera (senza immagini). Ritenta se il database va in timeout (500),
+// così non resta mai bloccata su "carico…".
+async function fetchDocs(){
+  var sel='k,forn:v->>forn,data:v->>data,cat:v->>cat,imp:v->>importo,note:v->>note,del:v->>deleted';
+  var url=SB+'/rest/v1/kitchen_meta?k=like.maracq*&select='+encodeURIComponent(sel);
+  for(var a=0;a<4;a++){
+    try{
+      var res=await fetch(url,{headers:{apikey:KEY},cache:'no-store'});
+      if(res.ok){var arr=await res.json();if(Array.isArray(arr))return arr;}
+    }catch(e){}
+    await new Promise(function(r){setTimeout(r,500*(a+1));});
+  }
+  return null;
+}
+function buildFromRows(rows){
   DOCS=rows.filter(function(r){return r.del!=='true'&&r.del!==true&&r.data;}).map(function(r){return {k:r.k,forn:r.forn||'—',data:r.data,mese:(r.data||'').slice(0,7),cat:r.cat||'',kind:kind(r.cat),imp:parseFloat(r.imp)||0,note:r.note||''};});
   var mset={};DOCS.forEach(function(d){if(d.mese)mset[d.mese]=1;});
   MESI=Object.keys(mset).sort().reverse();
   var sel=document.getElementById('mese');
+  var prev=sel.value;
   sel.innerHTML=MESI.map(function(m){return '<option value="'+m+'">'+meseLbl(m)+'</option>';}).join('');
-  document.getElementById('st').textContent='';
+  if(prev&&MESI.indexOf(prev)>=0)sel.value=prev;
   render();
+}
+async function load(){
+  var st=document.getElementById('st');
+  // 1) mostra subito l'ultima lista salvata, se c'è
+  var cached=null;try{cached=JSON.parse(localStorage.getItem('fatt_cache')||'null');}catch(e){}
+  if(cached&&cached.length){buildFromRows(cached);st.textContent='aggiorno…';}
+  else st.textContent='carico…';
+  // 2) scarica la versione aggiornata
+  var rows=await fetchDocs();
+  if(!rows){
+    if(cached&&cached.length){st.textContent='· ultimo salvato (riprova tra poco)';}
+    else{st.textContent='';document.getElementById('list').innerHTML='<div class="empty">Il server non risponde in questo momento.<br><br><button class="sel" onclick="load()">↻ Riprova</button></div>';}
+    return;
+  }
+  try{localStorage.setItem('fatt_cache',JSON.stringify(rows));}catch(e){}
+  st.textContent='';
+  buildFromRows(rows);
 }
 function docRow(d){
   var lk=' <a class="blk" href="bolla.html?id='+encodeURIComponent(d.k)+'">🔗 apri</a>';

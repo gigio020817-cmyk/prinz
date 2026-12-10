@@ -58,7 +58,13 @@ async function load(){
   var id=q('id');var box=document.getElementById('scroll');
   if(!id){box.innerHTML='<div class="msg">Nessun documento indicato.</div>';return;}
   try{
-    var j=await fetch(SB+'/rest/v1/kitchen_meta?k=eq.'+encodeURIComponent(id)+'&select=v',{headers:{apikey:KEY}}).then(r=>r.json());
+    var j=null;
+    for(var att=0;att<4;att++){
+      try{var res=await fetch(SB+'/rest/v1/kitchen_meta?k=eq.'+encodeURIComponent(id)+'&select=v',{headers:{apikey:KEY},cache:'no-store'});if(res.ok){var arr=await res.json();if(Array.isArray(arr)){j=arr;break;}}}catch(e){}
+      box.innerHTML='<div class="msg">Carico il documento… (tentativo '+(att+2)+')</div>';
+      await new Promise(function(r){setTimeout(r,500*(att+1));});
+    }
+    if(!j){box.innerHTML='<div class="msg">Il server non risponde.<br><br><a href="#" onclick="location.reload();return false;" style="color:var(--wine);font-weight:700">↻ Riprova</a></div>';return;}
     var v=j&&j[0]&&j[0].v;
     if(!v){box.innerHTML='<div class="msg">Documento non trovato.</div>';return;}
     document.getElementById('forn').textContent=v.forn||'Documento';

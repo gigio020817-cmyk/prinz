@@ -40,6 +40,8 @@ header h1{margin:0;font-size:18px;font-weight:800}header p{margin:4px 0 0;font-s
 .agh{font-weight:800;color:var(--up);font-size:13px;margin-bottom:2px}
 .agh span{display:inline-block;background:#f6d9d2;color:#9a2f22;border-radius:10px;font-size:11px;padding:0 7px;margin-left:5px}
 a.blk{display:inline-block;font-size:11px;font-weight:700;color:var(--wine);text-decoration:none;background:#faf0ee;border:1px solid #eccfca;border-radius:8px;padding:1px 6px;white-space:nowrap;margin-left:4px}
+.okb{border:1px solid #cbe3d4;background:#eef7f0;color:#1e7a46;border-radius:8px;font-size:11px;font-weight:800;padding:3px 9px;margin-left:8px;cursor:pointer;white-space:nowrap;flex:none}
+.okb.done{background:#f4efe8;color:#8a7a52;border-color:#e6ddcb}
 html.emb header{display:none}
 </style></head><body>
 <script>if(location.search.indexOf('embed')>-1)document.documentElement.classList.add('emb');</script>
@@ -53,14 +55,23 @@ html.emb header{display:none}
   </div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 06/11 10:30</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 10/12 09:00</div>
 <script>
-var APP_VER='06/11 10:30';
+var APP_VER='10/12 09:00';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
-function sb(p){return fetch(SB+'/rest/v1/'+p,{headers:{apikey:KEY}}).then(r=>r.json());}
+async function sb(p){
+  for(var a=0;a<4;a++){
+    try{var res=await fetch(SB+'/rest/v1/'+p,{headers:{apikey:KEY},cache:'no-store'});if(res.ok){var j=await res.json();if(Array.isArray(j))return j;}}catch(e){}
+    await new Promise(function(r){setTimeout(r,500*(a+1));});
+  }
+  return [];
+}
+async function saveAck(){
+  try{await fetch(SB+'/rest/v1/kitchen_meta?on_conflict=k',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{k:'rincaro_ok',v:ACK}])});}catch(e){}
+}
 function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-var DATA=[],OPEN={},ONLYCH=false,TOPS=null,MODE='prezzi';
+var DATA=[],OPEN={},ONLYCH=false,TOPS=null,MODE='prezzi',ACK={},SHOWACK=false,ALERTS=[];
 var META={prod:0,punti:0,minD:'9999',maxD:'0'};
 function fmt(n){return n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtD(s){if(!s)return '';var p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s;}
@@ -68,9 +79,12 @@ var ORTO=/pomodor|datterin|cherry|ramat|insalat|iceberg|lattug|rucola|misticanz|
 function isOrto(d){return ORTO.test(d||'');}
 async function load(){
   document.getElementById('st').textContent='carico…';
+  try{var ar=await sb("kitchen_meta?k=eq.rincaro_ok&select=v");if(ar&&ar[0]&&ar[0].v)ACK=ar[0].v;}catch(e){}
   var ks=await sb("kitchen_meta?k=like.listino*&select=k");
   for(const row of ks){
-    var v=(await sb("kitchen_meta?k=eq."+encodeURIComponent(row.k)+"&select=v"))[0].v;
+    var _r=(await sb("kitchen_meta?k=eq."+encodeURIComponent(row.k)+"&select=v"))[0];
+    if(!_r||!_r.v)continue;
+    var v=_r.v;
     var forn=v.forn||row.k.split('|')[1], items=[];
     var it=v.items||{};
     for(const c in it){
@@ -115,28 +129,49 @@ function metaHtml(){
     '<b>costi di energia e trasporto/carburante</b>, cambio e disponibilità. Due mesi fa alcuni di questi costi non pesavano come adesso. '+
     'Su <b>secco e carne</b> un rincaro va chiesto al fornitore; sull\'<b>ortofrutta</b> 🥬 è spesso stagionale.</div></div>';
 }
+function alertKey(forn,d,to){return forn+'|'+d+'|'+Math.round((to||0)*100);}
 function alertsHtml(){
   // raggruppa per fornitore; soglia: secco/carne +8%, ortofrutta +30%
-  var groups={},tot=0;
+  ALERTS=[];
+  var groups={},shown=0,acked=0;
   DATA.forEach(function(f){
     f.items.forEach(function(x){ if(x.chg===null)return;
       var orto=isOrto(x.d); var soglia=orto?30:8;
-      if(x.chg>=soglia){ (groups[f.forn]=groups[f.forn]||[]).push({d:x.d,from:x.prevP,to:x.p,chg:x.chg,orto:orto,src:x.src}); tot++; }
+      if(x.chg>=soglia){
+        var key=alertKey(f.forn,x.d,x.p);
+        var isAck=!!ACK[key];
+        if(isAck){acked++; if(!SHOWACK)return;}
+        var idx=ALERTS.length;
+        ALERTS.push({key:key,forn:f.forn,d:x.d,from:x.prevP,to:x.p,chg:x.chg,orto:orto,src:x.src,ackd:isAck});
+        (groups[f.forn]=groups[f.forn]||[]).push(idx); shown++;
+      }
     });
   });
-  if(!tot)return '<div class="alert" style="background:#eef7f0;border-color:#bfe0cc;border-left-color:var(--down)"><div class="ahead" style="color:var(--down)">✓ Nessun prezzo anomalo</div><div class="anote">Nessun rincaro sopra soglia nelle ultime bolle.</div></div>';
+  var toggle = acked ? '<div style="text-align:right;margin-top:8px"><a href="#" onclick="toggleAck();return false;" style="font-size:11.5px;color:var(--muted);font-weight:700;text-decoration:none">'+(SHOWACK?'↩︎ nascondi controllati':'mostra controllati ('+acked+')')+'</a></div>' : '';
+  if(!shown){
+    return '<div class="alert" style="background:#eef7f0;border-color:#bfe0cc;border-left-color:var(--down)"><div class="ahead" style="color:var(--down)">✓ '+(acked?'Tutti i rincari controllati':'Nessun prezzo anomalo')+'</div><div class="anote">'+(acked?'Hai già controllato tutti i rincari sopra soglia. 👍':'Nessun rincaro sopra soglia nelle ultime bolle.')+'</div>'+toggle+'</div>';
+  }
   var fornOrd=Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length;});
-  var h='<div class="alert"><div class="ahead">⚠️ Rincari da chiedere ai fornitori ('+tot+')</div>'+
-    '<div class="anote" style="margin:0 0 8px">Divisi per fornitore: fai uno screenshot del blocco e invialo al fornitore per chiedere spiegazioni. 🥬 = ortofrutta (di solito stagionale).</div>';
+  var h='<div class="alert"><div class="ahead">⚠️ Rincari da chiedere ai fornitori ('+shown+')</div>'+
+    '<div class="anote" style="margin:0 0 8px">Divisi per fornitore: fai uno screenshot del blocco e invialo al fornitore per chiedere spiegazioni. 🥬 = ortofrutta (di solito stagionale). Premi <b style="color:#1e7a46">✓ OK</b> quando l\'hai controllato: sparisce da qui.</div>';
   fornOrd.forEach(function(fn){
-    var arr=groups[fn].sort(function(a,b){return b.chg-a.chg;});
+    var arr=groups[fn].slice().sort(function(a,b){return ALERTS[b].chg-ALERTS[a].chg;});
     h+='<div class="agrp"><div class="agh">'+esc(fn)+' <span>'+arr.length+'</span></div>'+
-      arr.map(function(a){var lk=a.src?' <a class="blk" href="bolla.html?id='+encodeURIComponent(a.src)+'" title="Apri la bolla">🔗 bolla</a>':'';return '<div class="arow"><span class="an">'+(a.orto?'🥬 ':'')+esc(a.d)+lk+'</span><span class="av">€'+fmt(a.from)+' → €'+fmt(a.to)+' <b>+'+a.chg.toFixed(0)+'%</b></span></div>';}).join('')+
+      arr.map(function(idx){var a=ALERTS[idx];
+        var lk=a.src?' <a class="blk" href="bolla.html?id='+encodeURIComponent(a.src)+'" title="Apri la bolla">🔗 bolla</a>':'';
+        var btn=a.ackd
+          ? '<button class="okb done" onclick="unackR('+idx+')" title="Rimetti tra i rincari da controllare">✓ controllato · annulla</button>'
+          : '<button class="okb" onclick="ackR('+idx+')">✓ OK</button>';
+        return '<div class="arow"><span class="an">'+(a.orto?'🥬 ':'')+esc(a.d)+lk+'</span><span class="av">€'+fmt(a.from)+' → €'+fmt(a.to)+' <b>+'+a.chg.toFixed(0)+'%</b></span>'+btn+'</div>';
+      }).join('')+
       '</div>';
   });
-  h+='<div class="anote">Soglia: +8% su secco e carne · +30% sull\'ortofrutta (oscilla con la stagione). Controlla sempre che non sia un errore di lettura o una fine-offerta.</div></div>';
+  h+='<div class="anote">Soglia: +8% su secco e carne · +30% sull\'ortofrutta (oscilla con la stagione). Controlla sempre che non sia un errore di lettura o una fine-offerta.</div>'+toggle+'</div>';
   return h;
 }
+function ackR(i){var a=ALERTS[i];if(!a)return;ACK[a.key]={at:new Date().toISOString().slice(0,10),from:a.from,to:a.to};saveAck();render();}
+function unackR(i){var a=ALERTS[i];if(!a)return;delete ACK[a.key];saveAck();render();}
+function toggleAck(){SHOWACK=!SHOWACK;render();}
 function render(){
   if(MODE==='spesa'){renderSpesa();return;}
   var q=(document.getElementById('q').value||'').toLowerCase().trim();
