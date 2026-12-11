@@ -1,0 +1,257 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Organigramma Cucina 2027 · Prinz Rudolf</title>
+<style>
+:root{--wine:#7a1f2b;--wd:#5c121c;--gold:#c9a227;--ink:#222;--muted:#777;--line:#e5e0dc;--bg:#f6f3f1}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(160deg,var(--wine),var(--wd));color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 14px 14px}
+header h1{margin:0;font-size:19px;font-weight:800}
+header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
+.bar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+.btn.p{background:var(--wine);color:#fff;border-color:var(--wine)}
+.btn.g{background:var(--gold);color:#4a3b06;border-color:var(--gold)}
+.wrap{max-width:1100px;margin:0 auto;padding:12px 14px 60px}
+.sec-t{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:800;margin:6px 2px 8px}
+#pool{display:flex;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:16px}
+.cook{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #0002;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;cursor:pointer;background:#fff;user-select:none}
+.cook .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.cook.add{border-style:dashed;color:var(--muted);font-weight:800}
+.hint{font-size:12px;color:var(--muted);margin:0 2px 14px;line-height:1.5}
+#stations{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.st{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;border-top:5px solid var(--gold)}
+.st .h{padding:10px 12px 6px;display:flex;align-items:flex-start;gap:8px}
+.st .h .nm{flex:1;font-size:16px;font-weight:800;line-height:1.2}
+.st .h .ed{border:none;background:transparent;font-size:15px;cursor:pointer;color:var(--muted);padding:2px}
+.shift{padding:4px 12px 8px;border-top:1px dashed #eee}
+.shift:first-of-type{border-top:none}
+.shlab{font-size:11.5px;font-weight:800;letter-spacing:.3px;margin:4px 0 3px}
+.shlab.m{color:#b8893b}.shlab.c{color:#3b5a8a}
+.tasks{list-style:none;margin:0;padding:0 0 4px}
+.tasks li{font-size:12.5px;color:#444;padding:2px 0 2px 15px;position:relative;line-height:1.3}
+.tasks li:before{content:"•";position:absolute;left:2px;color:var(--gold);font-weight:800}
+.assigned{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 2px}
+.ac{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 6px 4px 10px;font-size:13px;font-weight:700;color:#fff}
+.ac .x{cursor:pointer;font-weight:800;opacity:.85;padding:0 2px;font-size:14px}
+.addc{border:1.5px dashed #bbb;background:#fafafa;color:var(--muted);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;cursor:pointer}
+.empty-a{font-size:12px;color:#bbb;font-style:italic}
+.sw{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px #0002}
+.sw.sel{box-shadow:0 0 0 2px #222}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
+#ov{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#ov.on{display:flex}
+.card{background:#fff;border-radius:16px;max-width:400px;width:100%;padding:16px;max-height:88vh;overflow:auto}
+.card h3{margin:0 0 10px;font-size:16px}
+.card input,.card textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;margin-bottom:8px}
+.card textarea{min-height:90px;resize:vertical;font-size:13px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.foot{display:flex;gap:8px;justify-content:space-between;margin-top:10px;align-items:center}
+.lab2{font-size:12px;color:#777;font-weight:700;margin:2px 0 4px}
+@media print{
+  .bar,.addc,.cook.add,.st .h .ed,#ov{display:none!important}
+  header{background:var(--wine)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff}
+  .st,#pool{break-inside:avoid}
+  #stations{grid-template-columns:repeat(2,1fr)}
+}
+</style></head><body>
+<header>
+  <h1>👨‍🍳 Organigramma Cucina 2027</h1>
+  <p>Hotel Prinz Rudolf · 🌅 mattina e 🌙 cena · metti i cuochi dove vuoi · i compiti li cambi quando vuoi</p>
+</header>
+<div class="bar">
+  <button class="btn p" onclick="addCook()">＋ Cuoco</button>
+  <button class="btn" onclick="addStation()">＋ Postazione</button>
+  <button class="btn g" onclick="window.print()">🖨️ Stampa</button>
+  <button class="btn" onclick="openExport()">💾 Salva / Carica</button>
+  <button class="btn" onclick="resetAll()">↺ Riparti</button>
+</div>
+<div class="wrap">
+  <div class="sec-t">I cuochi — toccane uno per cambiarlo nome/colore o eliminarlo</div>
+  <div id="pool"></div>
+  <div class="hint">Ogni postazione è divisa in <b>🌅 Mattina</b> e <b>🌙 Cena</b>: in ciascun turno premi <b>＋ cuoco</b> e scegli chi. Lo stesso cuoco può stare in più turni/postazioni. La <b>✕</b> lo toglie. Tocca <b>✎</b> per cambiare nome, colore e compiti della postazione. Tutto si salva da solo.</div>
+  <div class="sec-t">Postazioni</div>
+  <div id="stations"></div>
+</div>
+
+<div id="ov" onclick="if(event.target===this)closeOv()"><div class="card" id="ovcard"></div></div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 10/12 12:30</div>
+
+<script>
+var APP_VER='10/12 12:30';
+(async function selfUpdate(){try{if(sessionStorage.getItem('upd_org'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_org','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
+var COLORS=['#2e7d32','#1565c0','#ad1457','#e65100','#6a4c93','#00838f','#8d6e63','#c62828','#558b2f','#4527a0','#546e7a','#ef6c00'];
+var LSKEY='organigramma_cucina_2027';
+var STATE=null, CUR=null;
+/* --- sincronizzazione (così lo vedi uguale da Mac e telefono) --- */
+var SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y",SBK='organigramma2027';
+async function sbGet(){for(var a=0;a<3;a++){try{var r=await fetch(SB+'/rest/v1/kitchen_meta?k=eq.'+SBK+'&select=v',{headers:{apikey:KEY},cache:'no-store'});if(r.ok){var j=await r.json();if(Array.isArray(j))return j.length?(j[0].v||null):null;}}catch(e){}await new Promise(function(x){setTimeout(x,500*(a+1));});}return undefined;}
+var _svt=null;
+function scheduleSave(){clearTimeout(_svt);_svt=setTimeout(doSbSave,700);}
+async function doSbSave(){try{await fetch(SB+'/rest/v1/kitchen_meta?on_conflict=k',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{k:SBK,v:STATE}])});}catch(e){}}
+
+function defaults(){
+  return {
+    cooks:[
+      {id:'c1',name:'Alex',color:'#c62828'},
+      {id:'c2',name:'Mattia',color:'#1565c0'},
+      {id:'c3',name:'Erjola',color:'#ad1457'},
+      {id:'c5',name:'Nuovo cuoco 1',color:'#546e7a'},
+      {id:'c6',name:'Nuovo cuoco 2',color:'#546e7a'},
+      {id:'c7',name:'Nuovo cuoco 3',color:'#546e7a'}
+    ],
+    stations:[
+      {id:'s1',name:'Primi',color:'#1565c0',
+        m:{t:['Mise en place primi','Produzione sughi, ragù e paste fresche','Brodi e basi','Ricevere e sistemare la spesa della partita','Riordino e controllo cella primi'],a:[]},
+        c:{t:['Servizio primi (mezza pensione + carta)','Rimpiazzo mise en place','Pulizia e riordino partita'],a:[]}},
+      {id:'s2',name:'Secondi',color:'#c62828',
+        m:{t:['Mise en place secondi','Produzione (brasati, fondi, cotture sottovuoto)','Porzionatura carne e pesce','Sistemare la spesa carne/pesce','Riordino e controllo cella secondi (scadenze/FIFO)'],a:[]},
+        c:{t:['Servizio secondi','Rimpiazzo mise en place','Pulizia e riordino partita'],a:[]}},
+      {id:'s3',name:'Antipasti / Garde manger',color:'#2e7d32',
+        m:{t:['Mise en place antipasti freddi e caldi','Insalate, salse e sottaceti','🥖 Panificazione: impasto e cottura pane del giorno','Buffet antipasti','Riordino e controllo cella antipasti'],a:[]},
+        c:{t:['Servizio antipasti','Rimpiazzo mise en place','Pulizia e riordino partita'],a:[]}},
+      {id:'s4',name:'Colazioni',color:'#00838f',
+        m:{t:['🥖 Pane e lievitati per le colazioni','Allestimento buffet colazioni','Rifornimento durante il servizio','Riordino sala e cella colazioni'],a:[]},
+        c:{t:['Prepara mise en place colazioni del giorno dopo'],a:[]}},
+      {id:'s5',name:'Pasticceria & Dessert',color:'#ad1457',
+        m:{t:['Produzione pasticceria','Dolci per le colazioni','Mise en place dessert','Riordino laboratorio e cella'],a:[]},
+        c:{t:['Dessert al piatto al servizio','Pulizia e riordino'],a:[]}},
+      {id:'s6',name:'Pizzeria',color:'#e65100',
+        m:{t:['Impasti e lievitati pizza','Mise en place pizzeria','Prepara e sistema i condimenti'],a:[]},
+        c:{t:['Servizio pizze','Pulizia e riordino pizzeria'],a:[]}},
+      {id:'s7',name:'Bistro',color:'#6a4c93',
+        m:{t:['Mise en place bistro'],a:[]},
+        c:{t:['Servizio bistro','Pulizia e riordino'],a:[]}},
+      {id:'s8',name:'Serate gourmet / Cene',color:'#4527a0',
+        m:{t:['Mise en place serate','Produzione piatti degustazione'],a:[]},
+        c:{t:['Servizio ai piatti','Pulizia e riordino'],a:[]}},
+      {id:'s9',name:'Produzione, Spesa & Jolly (tournant)',color:'#546e7a',
+        m:{t:['📦 Ricevere e sistemare la spesa / le consegne','❄️ Ordinare e controllare le celle (scadenze, FIFO)','Produzione generale','Copertura dei giorni liberi di tutti'],a:[]},
+        c:{t:['Supporto ai reparti in difficoltà','🧹 Riordino generale cucina e celle','Sostituzioni urgenti'],a:[]}}
+    ]
+  };
+}
+function loadLocal(){
+  try{var s=localStorage.getItem(LSKEY);if(s){STATE=JSON.parse(s);migrate();return;}}catch(e){}
+  STATE=defaults();
+}
+async function boot(){
+  loadLocal();           // mostra subito l'ultima versione sul dispositivo
+  renderPool();renderStations();
+  var remote=await sbGet();
+  if(remote){            // esiste online: vince quella (è la condivisa)
+    STATE=remote;migrate();try{localStorage.setItem(LSKEY,JSON.stringify(STATE));}catch(e){}
+    renderPool();renderStations();
+  } else if(remote===null){  // online non c'è ancora: crea dal locale/base
+    scheduleSave();
+  } // undefined = errore rete: resta il locale
+}
+function migrate(){ // compatibilità con la vecchia versione senza turni
+  (STATE.stations||[]).forEach(function(s){
+    if(!s.m||!s.c){s.m={t:(s.tasks||[]),a:(s.assigned||[])};s.c={t:[],a:[]};delete s.tasks;delete s.assigned;}
+    if(!s.m)s.m={t:[],a:[]}; if(!s.c)s.c={t:[],a:[]};
+    if(!s.m.a)s.m.a=[]; if(!s.c.a)s.c.a=[];
+  });
+}
+function save(){try{localStorage.setItem(LSKEY,JSON.stringify(STATE));}catch(e){}scheduleSave();}
+function uid(p){return p+Math.random().toString(36).slice(2,8);}
+function esc(s){return (s==null?'':(''+s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function q(s){return JSON.stringify(s).replace(/"/g,'&quot;');}
+function cook(id){return STATE.cooks.filter(function(c){return c.id===id;})[0];}
+function station(id){return STATE.stations.filter(function(s){return s.id===id;})[0];}
+
+function render(){renderPool();renderStations();save();}
+function renderPool(){
+  var h='';
+  STATE.cooks.forEach(function(c){h+='<span class="cook" onclick="editCook('+q(c.id)+')"><span class="dot" style="background:'+c.color+'"></span>'+esc(c.name)+'</span>';});
+  h+='<span class="cook add" onclick="addCook()">＋ aggiungi cuoco</span>';
+  document.getElementById('pool').innerHTML=h;
+}
+function shiftBlock(s,which,label,cls){
+  var sh=s[which];
+  var h='<div class="shift"><div class="shlab '+cls+'">'+label+'</div>';
+  h+='<ul class="tasks">'+(sh.t.length?sh.t.map(function(t){return '<li>'+esc(t)+'</li>';}).join(''):'<li style="color:#bbb;font-style:italic;list-style:none">—</li>')+'</ul>';
+  h+='<div class="assigned">';
+  if(!sh.a.length)h+='<span class="empty-a">nessuno</span>';
+  sh.a.forEach(function(cid){var c=cook(cid);if(!c)return;h+='<span class="ac" style="background:'+c.color+'">'+esc(c.name)+'<span class="x" onclick="unassign('+q(s.id)+','+q(which)+','+q(cid)+')">✕</span></span>';});
+  h+='<button class="addc" onclick="pickCook('+q(s.id)+','+q(which)+')">＋ cuoco</button>';
+  h+='</div></div>';
+  return h;
+}
+function renderStations(){
+  var h='';
+  STATE.stations.forEach(function(s){
+    h+='<div class="st" style="border-top-color:'+s.color+'">';
+    h+='<div class="h"><div class="nm" style="color:'+s.color+'">'+esc(s.name)+'</div><button class="ed" onclick="editStation('+q(s.id)+')" title="Modifica">✎</button></div>';
+    h+=shiftBlock(s,'m','🌅 MATTINA','m');
+    h+=shiftBlock(s,'c','🌙 CENA / SERA','c');
+    h+='</div>';
+  });
+  document.getElementById('stations').innerHTML=h;
+}
+
+/* assegnazioni per turno */
+function unassign(sid,which,cid){var s=station(sid);s[which].a=s[which].a.filter(function(x){return x!==cid;});render();}
+function pickCook(sid,which){
+  var s=station(sid);var sh=s[which];var lab=which==='m'?'🌅 Mattina':'🌙 Cena';
+  var h='<h3>'+esc(s.name)+' — '+lab+'</h3><p class="lab2">Metti quanti cuochi vuoi in questo turno · tocca per aggiungere</p>';
+  h+='<div class="lab2">Già in turno:</div><div class="assigned" style="margin-bottom:10px">';
+  if(!sh.a.length)h+='<span class="empty-a">ancora nessuno</span>';
+  sh.a.forEach(function(cid){var c=cook(cid);if(!c)return;h+='<span class="ac" style="background:'+c.color+'">'+esc(c.name)+'<span class="x" onclick="unassignKeep('+q(sid)+','+q(which)+','+q(cid)+')">✕</span></span>';});
+  h+='</div>';
+  h+='<div class="lab2">Aggiungi:</div><div class="pick">';
+  var any=false;
+  STATE.cooks.forEach(function(c){if(sh.a.indexOf(c.id)>=0)return;any=true;h+='<span class="cook" onclick="doAssign('+q(sid)+','+q(which)+','+q(c.id)+')"><span class="dot" style="background:'+c.color+'"></span>'+esc(c.name)+'</span>';});
+  if(!any)h+='<span class="empty-a">tutti i cuochi sono già in questo turno</span>';
+  h+='</div><div class="foot"><button class="btn" onclick="addCookFromPick('+q(sid)+','+q(which)+')">＋ Nuovo cuoco</button><button class="btn p" onclick="closeOv()">Fatto</button></div>';
+  openOv(h);
+}
+function unassignKeep(sid,which,cid){var sh=station(sid)[which];sh.a=sh.a.filter(function(x){return x!==cid;});save();renderStations();pickCook(sid,which);}
+function doAssign(sid,which,cid){var sh=station(sid)[which];if(sh.a.indexOf(cid)<0)sh.a.push(cid);save();pickCook(sid,which);renderStations();}
+function addCookFromPick(sid,which){var c={id:uid('c'),name:'Nuovo cuoco',color:COLORS[STATE.cooks.length%COLORS.length]};STATE.cooks.push(c);save();editCook(c.id);}
+
+/* cuochi */
+function addCook(){var c={id:uid('c'),name:'Nuovo cuoco',color:COLORS[STATE.cooks.length%COLORS.length]};STATE.cooks.push(c);save();editCook(c.id);}
+function editCook(id){
+  var c=cook(id);if(!c)return;
+  var h='<h3>Cuoco</h3><input id="cn" value="'+esc(c.name)+'" placeholder="Nome">';
+  h+='<div class="swatches">'+COLORS.map(function(col){return '<span class="sw'+(col===c.color?' sel':'')+'" style="background:'+col+'" onclick="pickColor(this,'+q(col)+')"></span>';}).join('')+'</div>';
+  h+='<div class="foot"><button class="btn" style="color:#c62828" onclick="delCook('+q(id)+')">🗑 Elimina</button><div><button class="btn" onclick="closeOv()">Annulla</button> <button class="btn p" onclick="saveCook('+q(id)+')">Salva</button></div></div>';
+  openOv(h);CUR=c.color;
+}
+function pickColor(el,col){CUR=col;[].forEach.call(document.querySelectorAll('.sw'),function(s){s.classList.remove('sel');});el.classList.add('sel');}
+function saveCook(id){var c=cook(id);c.name=(document.getElementById('cn').value||'Cuoco').trim();if(CUR)c.color=CUR;closeOv();render();}
+function delCook(id){STATE.cooks=STATE.cooks.filter(function(c){return c.id!==id;});STATE.stations.forEach(function(s){s.m.a=s.m.a.filter(function(x){return x!==id;});s.c.a=s.c.a.filter(function(x){return x!==id;});});closeOv();render();}
+
+/* postazioni */
+function addStation(){var s={id:uid('s'),name:'Nuova postazione',color:COLORS[STATE.stations.length%COLORS.length],m:{t:['Compito mattina'],a:[]},c:{t:['Compito cena'],a:[]}};STATE.stations.push(s);save();editStation(s.id);}
+function editStation(id){
+  var s=station(id);if(!s)return;
+  var h='<h3>Postazione</h3><input id="sn" value="'+esc(s.name)+'" placeholder="Nome postazione">';
+  h+='<div class="swatches">'+COLORS.map(function(col){return '<span class="sw'+(col===s.color?' sel':'')+'" style="background:'+col+'" onclick="pickColor(this,'+q(col)+')"></span>';}).join('')+'</div>';
+  h+='<div class="lab2">🌅 Compiti mattina (uno per riga)</div><textarea id="tm">'+esc(s.m.t.join('\n'))+'</textarea>';
+  h+='<div class="lab2">🌙 Compiti cena (uno per riga)</div><textarea id="tc">'+esc(s.c.t.join('\n'))+'</textarea>';
+  h+='<div class="foot"><button class="btn" style="color:#c62828" onclick="delStation('+q(id)+')">🗑 Elimina</button><div><button class="btn" onclick="closeOv()">Annulla</button> <button class="btn p" onclick="saveStation('+q(id)+')">Salva</button></div></div>';
+  openOv(h);CUR=s.color;
+}
+function parseLines(v){return (v||'').split('\n').map(function(t){return t.trim();}).filter(function(t){return t;});}
+function saveStation(id){var s=station(id);s.name=(document.getElementById('sn').value||'Postazione').trim();if(CUR)s.color=CUR;s.m.t=parseLines(document.getElementById('tm').value);s.c.t=parseLines(document.getElementById('tc').value);closeOv();render();}
+function delStation(id){if(!confirm('Eliminare questa postazione?'))return;STATE.stations=STATE.stations.filter(function(s){return s.id!==id;});closeOv();render();}
+
+/* salva/carica */
+function openExport(){
+  var h='<h3>Salva / Carica</h3><p class="lab2">Si salva già da solo su questo dispositivo. Per portarlo su un altro telefono/PC, copia questo testo e incollalo di là, poi premi Carica.</p>';
+  h+='<textarea id="exp" style="min-height:140px;font-size:11px">'+esc(JSON.stringify(STATE))+'</textarea>';
+  h+='<div class="foot"><button class="btn" onclick="doImport()">📥 Carica da testo</button><button class="btn p" onclick="closeOv()">Chiudi</button></div>';
+  openOv(h);
+}
+function doImport(){try{var o=JSON.parse(document.getElementById('exp').value);if(o&&o.cooks&&o.stations){STATE=o;migrate();closeOv();render();alert('Caricato ✓');}else alert('Testo non valido');}catch(e){alert('Testo non valido');}}
+function resetAll(){if(!confirm('Ripartire dallo schema di base? Perdi le assegnazioni su questo dispositivo.'))return;STATE=defaults();render();}
+
+function openOv(html){document.getElementById('ovcard').innerHTML=html;document.getElementById('ov').classList.add('on');}
+function closeOv(){document.getElementById('ov').classList.remove('on');CUR=null;}
+
+boot();
+</script>
+</body></html>
