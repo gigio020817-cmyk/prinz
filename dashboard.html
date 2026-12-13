@@ -193,7 +193,7 @@ const pw=document.getElementById('pw'),err=document.getElementById('err');
 function unlock(p,fromStore){if(p!==APP_PW){err.textContent='Password errata';pw.value='';return;}if(document.getElementById('remember').checked||fromStore){try{localStorage.setItem('pr_dpw','1')}catch(e){}}document.getElementById('lock').style.display='none';document.getElementById('app').style.display='block';document.getElementById('datePick').value=todayStr();loadAll();setInterval(()=>{var ae=document.activeElement;if(ae&&(ae.tagName==='TEXTAREA'||ae.tagName==='INPUT'))return;if(document.getElementById('datePick').value===todayStr())loadAll(true)},180000);}
 document.getElementById('enter').onclick=()=>unlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')unlock(pw.value,false)});
-const APP_VER='05/12 15:30';
+const APP_VER='13/12 22:55';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_dash'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_dash','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){try{if(localStorage.getItem('pr_av_dash')!=='28/06 13:00'){localStorage.removeItem('pr_dpw');localStorage.setItem('pr_av_dash','28/06 13:00');}}catch(_e){}let s=null;try{s=localStorage.getItem('pr_dpw')}catch(e){}if(s)unlock(APP_PW,true);else setTimeout(()=>pw.focus(),300);})();
 function goToday(){document.getElementById('datePick').value=todayStr();loadAll();}
@@ -751,7 +751,7 @@ var _marLoaded=false;window.MARACQ=[];window.MARMETA={};window._MARREC=[];
 async function loadMar(){try{var a=await sb('kitchen_meta?k=like.maracq|*&select=k,v');window.MARACQ=(a||[]).map(function(r){return r.v||{};});}catch(e){window.MARACQ=[];}try{var m=await sb('kitchen_meta?k=eq.marmeta&select=v');window.MARMETA=(m&&m[0]&&m[0].v)?m[0].v:{};}catch(e){window.MARMETA={};}_marLoaded=true;}
 function eurD(n){var x=parseFloat(n);if(isNaN(x))return '–';try{return '€ '+x.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});}catch(e){return '€ '+x;}}
 function martinaCard(){
-  return '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Questa è l’app Acquisti di Martina, identica a come la apri tu (vista Direzione). <a href="martina.html#dir" target="_blank" style="color:var(--wine);font-weight:700">apri a tutto schermo ↗</a></div><iframe src="martina.html#dir" style="width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:#fff" title="Acquisti Martina"></iframe>';
+  return '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Questa è l’app Acquisti di Martina, identica a come la apri tu (vista Direzione). <a href="controllo.html" target="_blank" style="color:var(--wine);font-weight:700">apri a tutto schermo ↗</a></div><iframe src="martina.html#dir" style="width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:#fff" title="Acquisti Martina"></iframe>';
 }
 function marZoom(ix){var a=(window._MARREC||[])[ix];if(!a||!a.img){alert('Nessun documento.');return;}var isPdf=((a.imgtype||'')+'').indexOf('pdf')>=0;var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:14px;overflow:auto';ov.onclick=function(e){if(e.target===ov){if(ov.parentNode)ov.parentNode.removeChild(ov);}};ov.innerHTML='<div style="color:#fff;font-weight:700;font-size:14px;cursor:pointer" onclick="this.closest(\'div\').remove?this.parentNode.remove():0">'+esc((a.forn||'Bolla')+' · '+(a.data||''))+' — tocca lo sfondo per chiudere</div>'+(isPdf?('<iframe src="'+a.img+'" style="width:100%;height:85vh;border:0;background:#fff;border-radius:8px"></iframe>'):('<img src="'+a.img+'" style="max-width:100%;max-height:85vh;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.5)">'));document.body.appendChild(ov);}
 
@@ -888,7 +888,7 @@ function apeChiuView(ck,day,resp){
   return '<div style="margin-bottom:8px"><div onclick="foldTP(\'ape\')" style="cursor:pointer;font-weight:700;padding:8px 2px;border-bottom:1px solid var(--border)">🌅 Apertura — resp. settimana <span class="muted">'+(aO?'▾':'▸')+'</span></div>'+(aO?shared('apertura',ck,day,resp):'')+'</div>'+'<div><div onclick="foldTP(\'chi\')" style="cursor:pointer;font-weight:700;padding:8px 2px;border-bottom:1px solid var(--border)">🌙 Chiusura — resp. settimana <span class="muted">'+(cO?'▾':'▸')+'</span></div>'+(cO?shared('chiusura',ck,day,resp):'')+'</div>';
 }
 
-function setTile(id){if(id==='acquisti'){try{location.href='martina.html#dir';}catch(e){}return;}if(id==='diario'){try{location.href='diario.html';}catch(e){}return;}window.TILEVIEW=id;try{window.scrollTo(0,0);}catch(e){}rerenderDash();}
+function setTile(id){if(id==='acquisti'){try{location.href='controllo.html';}catch(e){}return;}if(id==='diario'){try{location.href='diario.html';}catch(e){}return;}window.TILEVIEW=id;try{window.scrollTo(0,0);}catch(e){}rerenderDash();}
 function recapRender(){
   var el=document.getElementById('recapDate'); if(!el)return;
   var day=el.value; window._recapDay=day;
@@ -1114,7 +1114,7 @@ function copyWeek(){
 }
 
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 05/12 15:30</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 22:55</div>
 
 <script>
 (function(){function mount(){var main=document.querySelector('#app main')||document.querySelector('main');if(!main){return setTimeout(mount,400);}if(document.getElementById('devcard'))return;var card=document.createElement('div');card.className='card';card.id='devcard';card.innerHTML='<div class="card-h"><div class="t">\uD83D\uDD10 Dispositivi</div><div class="sub">approva / revoca</div></div><div class="card-b"><div class="muted" style="white-space:normal;margin-bottom:10px">Approva o revoca i telefoni e tablet che possono aprire le app.</div><button id="devbtn" style="width:100%;padding:11px;border:none;border-radius:10px;background:var(--ink);color:#fff;font-weight:700;font-size:14px">Apri pannello dispositivi</button><div id="devwrap" style="display:none;margin-top:10px"></div></div>';main.insertBefore(card,main.firstChild);var open=false;document.getElementById('devbtn').addEventListener('click',function(){var w=document.getElementById('devwrap');open=!open;if(open){if(!w.dataset.loaded){w.innerHTML='<iframe src="dispositivi.html" style="width:100%;height:520px;border:1px solid var(--line);border-radius:10px" loading="lazy"></iframe>';w.dataset.loaded='1';}w.style.display='block';this.textContent='Chiudi pannello';}else{w.style.display='none';this.textContent='Apri pannello dispositivi';}});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();})();
@@ -1135,7 +1135,7 @@ function renderPriceAlert(){
       +'<div style="flex:1;font-size:13px;color:#9a2b1e">'+_pEsc((t.d||'').slice(0,26))+' <b>+'+t.chg.toFixed(0)+'%</b> <span style="color:#b5635a">'+_pEsc(t.forn)+'</span></div>'
       +'<button onclick="okPrice(\''+encodeURIComponent(t.sig)+'\')" style="background:#1b7a3a;color:#fff;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:13px;cursor:pointer">✔ OK</button></div>';
   }).join('');
-  el.innerHTML='<div style="background:#fff4f2;border:1px solid #f1c4bb;border-left:5px solid #c0392b;border-radius:12px;padding:12px 14px;margin:10px 0 0;color:#9a2b1e"><div style="font-weight:800">⚠️ '+show.length+' prezzi da controllare <a href="andamento_prezzi.html" style="float:right;font-weight:700;color:#9a2b1e;text-decoration:underline">dettagli ›</a></div>'+items+'</div>';
+  el.innerHTML='<div style="background:#fff4f2;border:1px solid #f1c4bb;border-left:5px solid #c0392b;border-radius:12px;padding:12px 14px;margin:10px 0 0;color:#9a2b1e"><div style="font-weight:800">⚠️ '+show.length+' prezzi da controllare <a href="controllo.html" style="float:right;font-weight:700;color:#9a2b1e;text-decoration:underline">dettagli ›</a></div>'+items+'</div>';
 }
 (async function priceAlert(){
   try{

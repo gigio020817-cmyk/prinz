@@ -19,26 +19,29 @@ iframe.hide{visibility:hidden;z-index:-1}
 <header>
   <div class="top"><a href="javascript:void(0)" onclick="if(history.length>1){history.back()}else{location.href='index.html'}" style="color:#fff;font-size:26px;font-weight:800;text-decoration:none;line-height:1;margin-right:2px" aria-label="Indietro">‹</a><h1>📊 Spesa &amp; Controllo</h1><a class="home" href="index.html">⌂ Home</a></div>
   <div class="tabs">
-    <button id="t_prezzi" class="on" onclick="show('prezzi')">📈 Andamento Prezzi</button>
-    <button id="t_fatture" onclick="show('fatture')">🧾 Fatture e Controllo</button>
+    <button id="t_prezzi" class="on" onclick="show('prezzi')">📈 Prezzi</button>
+    <button id="t_fatture" onclick="show('fatture')">🧾 Fatture</button>
+    <button id="t_acquisti" onclick="show('acquisti')">📇 Acquisti</button>
   </div>
 </header>
 <div class="frames">
   <iframe id="f_prezzi" src="andamento_prezzi.html?embed=1"></iframe>
   <iframe id="f_fatture" class="hide" data-src="fatture.html?embed=1"></iframe>
+  <iframe id="f_acquisti" class="hide" data-src="martina.html#dir"></iframe>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 06/11 10:30</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 13/12 22:55</div>
 <script>
-var APP_VER='06/11 10:30';
+var APP_VER='13/12 22:55';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ctl'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ctl','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
-var LOADED={prezzi:true,fatture:false};
+var TABS=['prezzi','fatture','acquisti'];
+var LOADED={prezzi:true,fatture:false,acquisti:false};
 function show(which){
-  var other=which==='prezzi'?'fatture':'prezzi';
-  var fw=document.getElementById('f_'+which), fo=document.getElementById('f_'+other);
-  if(!LOADED[which]){fw.src=fw.getAttribute('data-src');LOADED[which]=true;}
-  fw.classList.remove('hide');fo.classList.add('hide');
-  document.getElementById('t_'+which).classList.add('on');
-  document.getElementById('t_'+other).classList.remove('on');
+  TABS.forEach(function(t){
+    var f=document.getElementById('f_'+t), b=document.getElementById('t_'+t);
+    if(!f||!b)return;
+    if(t===which){if(!LOADED[t]){f.src=f.getAttribute('data-src');LOADED[t]=true;}f.classList.remove('hide');b.classList.add('on');}
+    else{f.classList.add('hide');b.classList.remove('on');}
+  });
 }
 </script>
 </body></html>

@@ -55,9 +55,9 @@ html.emb header{display:none}
   </div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 10/12 09:00</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 13/12 22:40</div>
 <script>
-var APP_VER='10/12 09:00';
+var APP_VER='13/12 22:40';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 async function sb(p){
@@ -73,6 +73,8 @@ async function saveAck(){
 function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 var DATA=[],OPEN={},ONLYCH=false,TOPS=null,MODE='prezzi',ACK={},SHOWACK=false,ALERTS=[];
 var META={prod:0,punti:0,minD:'9999',maxD:'0'};
+var HEALTH={byForn:{},lastDate:'',lastForn:'',month:0};
+function daysAgo(d){if(!d)return null;var a=new Date(d+'T00:00:00'),b=new Date();return Math.floor((b-a)/86400000);}
 function fmt(n){return n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtD(s){if(!s)return '';var p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s;}
 var ORTO=/pomodor|datterin|cherry|ramat|insalat|iceberg|lattug|rucola|misticanz|zucchin|zucca|melanzan|peperon|friggitell|cipoll|carot|sedano|finocchi|porri|cavol|broccol|bimi|spinac|spinacin|patate|topinambur|uva|fragol|\bmore\b|lampon|mirtill|pesche|melon|kiwi|aranc|limon|pompelm|frutto della passione|funghi|cardoncell|erengi|prezzemol|basilic|\berbe\b|banan|\bmele\b|\bpere\b|ananas|mango|cilieg|albicocch|susin|fichi|rapa|ravanell|asparag|fagiolin|cetriol|radicch/i;
@@ -103,6 +105,15 @@ async function load(){
     if(items.length)DATA.push({forn, items});
   }
   DATA.sort((a,b)=>b.items.length-a.items.length);
+  try{
+    var mi=await sb("kitchen_meta?k=eq.maracqidx&select=v");
+    var docs=(mi&&mi[0]&&mi[0].v&&(mi[0].v.items||mi[0].v))||[];
+    var ym=new Date().toISOString().slice(0,7);
+    docs.forEach(function(it){var d=(it.data||it.date||'')+'';var f=(it.forn||'?');if(!d)return;
+      if(!HEALTH.byForn[f]||d>HEALTH.byForn[f])HEALTH.byForn[f]=d;
+      if(d>HEALTH.lastDate){HEALTH.lastDate=d;HEALTH.lastForn=f;}
+      if(d.slice(0,7)===ym)HEALTH.month++;});
+  }catch(e){}
   try{var tr=await sb("kitchen_meta?k=like.topspesa*&select=k,v");if(tr&&tr.length){tr.sort((a,b)=>a.k<b.k?1:-1);TOPS=tr[0].v;}}catch(e){}
   document.getElementById('st').textContent='';
   render();
@@ -128,6 +139,24 @@ function metaHtml(){
     'Oltre al fornitore, i prezzi si muovono anche per fattori esterni: <b>stagionalità</b> (frutta e verdura oscillano molto), '+
     '<b>costi di energia e trasporto/carburante</b>, cambio e disponibilità. Due mesi fa alcuni di questi costi non pesavano come adesso. '+
     'Su <b>secco e carne</b> un rincaro va chiesto al fornitore; sull\'<b>ortofrutta</b> 🥬 è spesso stagionale.</div></div>';
+}
+function healthHtml(){
+  var upTo=(META.maxD&&META.maxD!=='0')?fmtD(META.maxD):'—';
+  var last=HEALTH.lastDate?fmtD(HEALTH.lastDate):'—';
+  var lg=daysAgo(HEALTH.lastDate);
+  var gap=(HEALTH.lastDate&&META.maxD!=='0'&&HEALTH.lastDate>META.maxD);
+  var h='<div class="meta" style="border-left-color:#1f6fb0"><div class="mh" style="color:#1f6fb0">📍 Tutto sotto controllo</div>';
+  h+='<div class="mr">Prezzi analizzati fino al <b>'+upTo+'</b></div>';
+  h+='<div class="mr">Ultima bolla caricata: <b>'+last+'</b>'+(HEALTH.lastForn?(' ('+esc(HEALTH.lastForn)+')'):'')+(lg!=null?(' · '+lg+' giorni fa'):'')+'</div>';
+  h+='<div class="mr">Bolle caricate questo mese: <b>'+HEALTH.month+'</b></div>';
+  if(gap){h+='<div style="background:#fff4f2;border:1px solid #f1c4bb;border-radius:8px;padding:7px 9px;margin-top:6px;font-size:12.5px;color:#9a2f22;font-weight:700">⚠️ Ci sono bolle più recenti (fino al '+last+') non ancora lette nei prezzi: il controllo non è aggiornato all\'ultimo.</div>';}
+  var fns=Object.keys(HEALTH.byForn).sort(function(a,b){return HEALTH.byForn[b]<HEALTH.byForn[a]?-1:1;});
+  if(fns.length){h+='<div class="agrp" style="border-color:#cfe0f0;border-top:1px solid #cfe0f0"><div class="agh" style="color:#1f6fb0">Ultima bolla per fornitore</div>';
+    fns.forEach(function(f){var dd=HEALTH.byForn[f];var g=daysAgo(dd);var col=(g==null)?'#777':(g<=7?'#1e7a46':(g<=20?'#b8860b':'#c0392b'));
+      h+='<div class="arow" style="border-color:#e6eef7"><span class="an">'+esc(f)+'</span><span class="av" style="color:'+col+';font-weight:700">'+fmtD(dd)+(g!=null?(' · '+g+'gg'):'')+'</span></div>';});
+    h+='</div>';}
+  h+='<div class="mnote">Qui vedi se le bolle arrivano e se i prezzi sono aggiornati. Se una bolla recente non risulta nei prezzi, va letta.</div></div>';
+  return h;
 }
 function alertKey(forn,d,to){return forn+'|'+d+'|'+Math.round((to||0)*100);}
 function alertsHtml(){
@@ -176,7 +205,7 @@ function render(){
   if(MODE==='spesa'){renderSpesa();return;}
   var q=(document.getElementById('q').value||'').toLowerCase().trim();
   var h='';
-  if(!q){h+=metaHtml();h+=alertsHtml();}
+  if(!q){h+=healthHtml();h+=alertsHtml();h+=metaHtml();}
   DATA.forEach(function(f,fi){
     var items=f.items.filter(function(x){
       if(q&&x.d.toLowerCase().indexOf(q)<0)return false;
