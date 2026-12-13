@@ -161,7 +161,7 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
     <input id="q" type="search" placeholder="Cerca fornitore o prodotto&hellip;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
   </div>
-  <button id="riepBtn" onclick="openRiep()" style="margin-top:8px;border:1.5px solid #c9a227;background:transparent;color:#c9a227;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;white-space:nowrap">&#128203; Riepilogo &mdash; chi ha ordinato cosa</button><button id="orepBtn" onclick="openOrdReport()" style="margin-top:8px;margin-left:6px;border:1.5px solid #2e7d46;background:transparent;color:#2e7d46;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;white-space:nowrap">&#128221; Report ricevuti (chi &amp; quando)</button><button id="resoBtn" onclick="openResoconto()" style="margin-top:8px;margin-left:6px;border:1.5px solid #1f6fb0;background:transparent;color:#1f6fb0;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;white-space:nowrap">&#128196; Resoconto ordine (per fornitore)</button>
+  <button id="riepBtn" onclick="openHub()" style="margin-top:8px;border:1.5px solid #c9a227;background:transparent;color:#c9a227;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;white-space:nowrap">&#128203; Riepilogo ordini</button>
 </header>
 <main><div id="reminder"></div><div id="offertebox"></div><div id="resocontobox"></div><div id="addbox"></div><div id="pastinbox"></div><div id="list"></div><div id="detail"></div></main>
 <div id="abbinaov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;align-items:center;justify-content:center;padding:16px"></div>
@@ -252,7 +252,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='13/12 20:50';
+const APP_VER='13/12 21:25';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -422,8 +422,11 @@ function _riepYmd(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth
 async function logChefSent(items){if(!items||!items.length)return;var key='ordreview|'+_riepYmd();var todayU=new Date().toISOString().slice(0,10);try{var seen={};function addSeen(nm){if(!nm)return;seen[norm2(nm)]=1;var rr=resolveReq(nm);if(rr&&rr.prod)seen[norm2(rr.prod)]=1;}var r=await sb('kitchen_meta?k=eq.'+encodeURIComponent(key)+'&select=v');var cur=(r&&r[0]&&r[0].v&&r[0].v.items)||[];cur.forEach(function(x){addSeen(x.n);});try{var oh=await sb('kitchen_meta?k=like.'+encodeURIComponent('ordhist|')+'*&select=v');(oh||[]).forEach(function(rr){var v=rr.v||{};var dd=(v.date||'');if(dd!==_riepYmd()&&dd!==todayU)return;(v.items||[]).forEach(function(it){addSeen(it.n);});});}catch(e){}var added=false;items.forEach(function(it){if(!it||!it.n)return;if(seen[norm2(it.n)])return;seen[norm2(it.n)]=1;cur.push({rep:'Chef',_src:'',n:it.n,q:(it.q!=null?(''+it.q):''),u:it.u||'',at:new Date().toISOString()});added=true;});if(added)await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:key,v:{items:cur,at:Date.now()}})});}catch(e){}}
 async function logProcessed(items){if(!items||!items.length)return;var key='ordreview|'+_riepYmd();try{var r=await sb('kitchen_meta?k=eq.'+encodeURIComponent(key)+'&select=v');var cur=(r&&r[0]&&r[0].v&&r[0].v.items)||[];var seen={};cur.forEach(function(x){seen[((x.rep||'')+'|'+(x.n||'')+'|'+(x.q||'')+'|'+(x.u||'')).toLowerCase()]=1;});items.forEach(function(it){if(!it)return;var rep=(((it.by||'')+'').trim())||_repOf(it._pk,it);var o={rep:rep,_src:(it.src||it.wk||''),n:it.n||'',q:(it.q!=null?(''+it.q):''),u:it.u||'',at:it.at||new Date().toISOString()};var kk=(o.rep+'|'+o.n+'|'+o.q+'|'+o.u).toLowerCase();if(seen[kk])return;seen[kk]=1;cur.push(o);});await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:key,v:{items:cur,at:Date.now()}})});}catch(e){}}
 function _repOf(k,it){if(it&&it.src)return it.src;if(it&&it.wk)return it.wk;var s=(k||'').replace(/^pastreq_?_?/,'');return s?s.charAt(0).toUpperCase()+s.slice(1):'Cucina';}
+function _hubTabs(active){function tb(id,lab){var on=(active===id);return '<button onclick="hubShow(\''+id+'\')" style="flex:1;border:0;border-bottom:3px solid '+(on?'#c9a227':'transparent')+';background:'+(on?'#fff':'#f3efe4')+';color:'+(on?'#5a4600':'#8a8575')+';font-weight:800;font-size:12px;padding:10px 4px;cursor:pointer;line-height:1.2">'+lab+'</button>';}return '<div style="display:flex;gap:2px;border-bottom:1px solid var(--line)">'+tb('chi','📋 Chi ha<br>ordinato')+tb('quando','🕐 Chi &amp;<br>quando')+tb('forn','📦 Per<br>fornitore')+'</div>';}
+function openHub(){hubShow('chi');}
+function hubShow(which){window._hubTab=which;if(which==='quando'){openOrdReport();}else if(which==='forn'){openResoconto();}else{openRiep();}}
 async function openRiep(){
- var box=document.getElementById('riep');box.style.display='flex';box.innerHTML='<div class="riepbox"><div class="riephd">Carico…</div></div>';
+ var box=document.getElementById('riep');box.style.display='flex';box.innerHTML='<div class="riepbox">'+_hubTabs('chi')+'<div class="riephd">Carico…</div></div>';
  var today=_riepYmd();var todayU=new Date().toISOString().slice(0,10);
  try{
   var all=[];
@@ -443,7 +446,7 @@ function renderRiep(items,today){
  var byRep={};items.forEach(function(x){(byRep[x.rep]=byRep[x.rep]||[]).push(x);});
  var reps=Object.keys(byRep).sort();
  var dl=today.split('-').reverse().join('/');
- var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div><div id="riepsheet"><div class="riept">RIEPILOGO ORDINI — '+dl+'</div><div class="rieps">Prinz Rudolf · chi ha ordinato cosa — controllate cosa manca</div>';
+ var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div>'+_hubTabs('chi')+'<div id="riepsheet"><div class="riept">RIEPILOGO ORDINI — '+dl+'</div><div class="rieps">Prinz Rudolf · chi ha ordinato cosa — controllate cosa manca</div>';
  if(!reps.length){h+='<div class="riepempty">Nessun ordine ricevuto oggi. (I reparti mandano la loro lista dalle app ricette.)</div>';}
  reps.forEach(function(rp){h+='<div class="riepgrp"><div class="riepgh">'+esc(rp)+'</div>';byRep[rp].sort(function(a,b){return (a.n||'').localeCompare(b.n||'');}).forEach(function(x){if(_isNote(x)){var sp=_splitNote(x.n);h+='<div class="riepit" style="background:#fff8e6"><span class="riepn" style="font-weight:800">'+esc(sp.head)+'</span></div>';sp.parts.forEach(function(p){h+='<div class="riepit"><span class="riepck">☐</span><span class="riepn">'+esc(p)+'</span>'+_promoBtn(p,(x._src||rp))+'</div>';});}else{h+='<div class="riepit"><span class="riepck">☐</span><span class="riepn">'+esc(x.n)+'</span><span class="riepq">'+esc(x.q)+' '+esc(x.u)+'</span>'+_promoBtn(x.n,(x._src||rp))+'</div>';}});h+='</div>';});
  h+='<div class="riepfoot">Totale righe: '+items.length+' · Firma: __________________</div></div></div>';
@@ -471,7 +474,7 @@ async function openOrdReport(){
 function renderOrdReport(rows){
  var byP={};rows.forEach(function(r){var by=((r.v&&r.v.by)||'—');(byP[by]=byP[by]||[]).push(r);});
  var ppl=Object.keys(byP).sort();
- var h='<div class="riepbox"><div class="riepbar"><button class="riepx" onclick="closeRiep()">Chiudi</button></div><div id="riepsheet"><div class="riept">&#128221; REPORT ORDINI RICEVUTI</div><div class="rieps">Ultimi 3 invii per persona · tocca una riga per vedere cosa ha mandato</div>';
+ var h='<div class="riepbox"><div class="riepbar"><button class="riepx" onclick="closeRiep()">Chiudi</button></div>'+_hubTabs('quando')+'<div id="riepsheet"><div class="riept">&#128221; REPORT ORDINI RICEVUTI</div><div class="rieps">Ultimi 3 invii per persona · tocca una riga per vedere cosa ha mandato</div>';
  if(!ppl.length){h+='<div class="riepempty">Ancora nessun invio registrato. (Compare appena un reparto manda la lista dalle app ricette.)</div>';}
  ppl.forEach(function(p){
   h+='<div class="riepgrp"><div class="riepgh">'+esc(p)+'</div>';
@@ -497,7 +500,7 @@ async function openResoconto(){
 }
 function renderResoconto(draft){
  var forns=Object.keys(draft||{}).filter(function(f){var it=(draft[f]&&draft[f].items)||{};return Object.keys(it).length||((draft[f]&&draft[f].altro)||'').trim();}).sort();
- var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div><div id="riepsheet"><div class="riept">&#128196; ORDINE — per fornitore</div><div class="rieps">Prinz Rudolf · tutto quello che stai ordinando, diviso per fornitore</div>';
+ var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div>'+_hubTabs('forn')+'<div id="riepsheet"><div class="riept">&#128196; ORDINE — per fornitore</div><div class="rieps">Prinz Rudolf · tutto quello che stai ordinando, diviso per fornitore</div>';
  if(!forns.length){h+='<div class="riepempty">Nessun ordine in bozza al momento.</div>';}
  var tot=0;
  forns.forEach(function(f){
@@ -682,7 +685,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 20:50</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 21:25</div>
 <div id="bollamodal"></div>
 </body>
 </html>
