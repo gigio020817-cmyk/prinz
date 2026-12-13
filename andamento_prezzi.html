@@ -57,9 +57,9 @@ html.emb header{display:none}
   <div id="daconf"></div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 13/12 23:40</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 13/12 23:55</div>
 <script>
-var APP_VER='13/12 23:40';
+var APP_VER='13/12 23:55';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 async function sb(p){
@@ -77,12 +77,14 @@ var DATA=[],OPEN={},ONLYCH=false,TOPS=null,MODE='prezzi',ACK={},SHOWACK=false,AL
 var META={prod:0,punti:0,minD:'9999',maxD:'0'};
 var HEALTH={byForn:{},lastDate:'',lastForn:'',month:0};
 var DACONF=[];
+var VIEWONLY=/[?&#]view/i.test(location.href);
 function daysAgo(d){if(!d)return null;var a=new Date(d+'T00:00:00'),b=new Date();return Math.floor((b-a)/86400000);}
 function fmt(n){return n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtD(s){if(!s)return '';var p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s;}
 var ORTO=/pomodor|datterin|cherry|ramat|insalat|iceberg|lattug|rucola|misticanz|zucchin|zucca|melanzan|peperon|friggitell|cipoll|carot|sedano|finocchi|porri|cavol|broccol|bimi|spinac|spinacin|patate|topinambur|uva|fragol|\bmore\b|lampon|mirtill|pesche|melon|kiwi|aranc|limon|pompelm|frutto della passione|funghi|cardoncell|erengi|prezzemol|basilic|\berbe\b|banan|\bmele\b|\bpere\b|ananas|mango|cilieg|albicocch|susin|fichi|rapa|ravanell|asparag|fagiolin|cetriol|radicch/i;
 function isOrto(d){return ORTO.test(d||'');}
 async function load(){
+  if(VIEWONLY){var _ub=document.getElementById('upBtn');if(_ub)_ub.style.display='none';}
   document.getElementById('st').textContent='carico…';
   try{var ar=await sb("kitchen_meta?k=eq.rincaro_ok&select=v");if(ar&&ar[0]&&ar[0].v)ACK=ar[0].v;}catch(e){}
   var ks=await sb("kitchen_meta?k=like.listino*&select=k");
@@ -280,9 +282,10 @@ async function runUpdate(){
 function renderDaconf(){
   var box=document.getElementById('daconf');if(!box)return;var q=DACONF||[];
   if(!q.length){box.innerHTML='';return;}
-  var h='<div class="alert" style="background:#fff8e6;border-color:#e6c200;border-left-color:#c9a227"><div class="ahead" style="color:#8a6d00">🕵️ Prezzi da confermare ('+q.length+')</div><div class="anote" style="margin:0 0 8px">Letti dalle bolle ma incerti (prodotto nuovo, unità diversa o salto grosso). Conferma ✓ solo quelli giusti, scarta ✗ gli sbagliati.</div>';
+  var h='<div class="alert" style="background:#fff8e6;border-color:#e6c200;border-left-color:#c9a227"><div class="ahead" style="color:#8a6d00">🕵️ Prezzi da confermare ('+q.length+')</div><div class="anote" style="margin:0 0 8px">Letti dalle bolle ma incerti (prodotto nuovo, unità diversa o salto grosso). '+(VIEWONLY?'Li conferma lo chef.':'Conferma ✓ solo quelli giusti, scarta ✗ gli sbagliati.')+'</div>';
   q.forEach(function(a,i){
-    h+='<div class="arow"><span class="an">'+esc(a.prodBolla)+'<br><small style="color:var(--muted)">→ '+esc(a.prodListino||'nuovo')+' · '+esc(a.motivo||'')+'</small></span><span class="av">'+(a.da!=null?('€'+fmt(a.da)+' → '):'')+'<b>€'+fmt(a.a)+'</b></span><button class="okb" onclick="confDaconf('+i+')">✓</button><button class="okb" style="background:#fdecea;color:#c0392b;border-color:#f1c4bb" onclick="rejDaconf('+i+')">✗</button></div>';
+    var btns=VIEWONLY?'':'<button class="okb" onclick="confDaconf('+i+')">✓</button><button class="okb" style="background:#fdecea;color:#c0392b;border-color:#f1c4bb" onclick="rejDaconf('+i+')">✗</button>';
+    h+='<div class="arow"><span class="an">'+esc(a.prodBolla)+'<br><small style="color:var(--muted)">→ '+esc(a.prodListino||'nuovo')+' · '+esc(a.motivo||'')+'</small></span><span class="av">'+(a.da!=null?('€'+fmt(a.da)+' → '):'')+'<b>€'+fmt(a.a)+'</b></span>'+btns+'</div>';
   });
   h+='</div>';box.innerHTML=h;
 }

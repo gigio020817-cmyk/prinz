@@ -175,10 +175,8 @@
 
   <div id="view_ctrl" style="display:none">
     <div id="ctrlNudge"></div>
-    <div class="card">
-      <div class="card-h"><div class="t">🔎 Controllo prezzi settimanale<div class="sub">Controlla lo storico e segnala i prezzi aumentati sopra soglia, divisi per fornitore. Gira da solo, non serve altro.</div></div></div>
-      <button class="addbtn" id="ctrlRunBtn" style="width:100%" onclick="runControlloPrezzi()">▶ Esegui controllo prezzi</button>
-      <div id="ctrlPrezziRes" style="margin-top:10px"></div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <iframe id="ctrlPrezziFrame" style="width:100%;height:74vh;border:0;background:#f6f3f1" title="Controllo prezzi"></iframe>
     </div>
     <div class="card">
       <div class="card-h"><div class="t">📊 Resoconti pronti<div class="sub">Calcolati all'istante, senza aspettare nessuno.</div></div></div>
@@ -186,6 +184,9 @@
         <button class="chip" onclick="resProntoDo('spesa')">💶 Spesa del mese</button>
         <button class="chip" onclick="resProntoDo('aumenti')">📈 Cosa è aumentato</button>
         <button class="chip" onclick="resProntoDo('top')">🏆 Top prodotti per spesa</button>
+        <button class="chip" onclick="resProntoDo('mesemese')">📅 Mese su mese</button>
+        <button class="chip" onclick="resProntoDo('categoria')">🗂️ Per categoria</button>
+        <button class="chip" onclick="resProntoDo('prodotto')">🔎 Andamento prodotto</button>
       </div>
       <div id="resProntiRes" style="margin-top:10px"></div>
     </div>
@@ -240,9 +241,9 @@
 
 <div id="lightbox" onclick="this.style.display='none'"><button id="lbclose" onclick="event.stopPropagation();document.getElementById('lightbox').style.display='none'">&times;</button><img id="lbimg" alt=""></div>
 
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 10/12 09:00</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 13/12 23:58</div>
 <script>
-var APP_VER='10/12 09:00';
+var APP_VER='13/12 23:58';
 var PW_MARTINA='martina2026';
 var PW_CAPO='Capo2026';
 var SB_URL="https://hxjxbpifboufolhwawkc.supabase.co";
@@ -353,7 +354,7 @@ function setTab(t){
     document.getElementById('view_'+x).style.display=(x===t?'block':'none');
     document.getElementById('tab_'+x).className=(x===t?'on':'');
   });
-  if(t==='ctrl'){var fr=document.getElementById('ctrlFrame');if(fr&&!fr.src)fr.src='fatture.html?embed=1';loadControlli().then(function(){renderCtrlNudge();renderCtrlStorico();});}
+  if(t==='ctrl'){var pf=document.getElementById('ctrlPrezziFrame');if(pf&&!pf.src)pf.src='andamento_prezzi.html?embed=1&view=1';var fr=document.getElementById('ctrlFrame');if(fr&&!fr.src)fr.src='fatture.html?embed=1';loadControlli().then(function(){renderCtrlNudge();renderCtrlStorico();});}
   if(t==='rie')renderRie();
   if(t==='res'){renderRes();if(ROLE==='martina')markResSeen();}
   if(t==='pre')loadPresenze();
@@ -672,6 +673,33 @@ function renderCtrlStorico(){
 }
 function resProntoDo(kind){
   var box=document.getElementById('resProntiRes');box.innerHTML='<div class="muted" style="font-size:13px">Calcolo…</div>';
+  if(kind==='mesemese'){
+    var bm={};ACQ.forEach(function(a){var k=ym(a.data);if(!k)return;var im=parseFloat(a.importo);if(isNaN(im))im=0;bm[k]=(bm[k]||0)+im;});
+    var ks=Object.keys(bm).sort().reverse();if(!ks.length){box.innerHTML='<div class="muted">Nessun dato.</div>';return;}
+    var mx=Math.max.apply(null,ks.map(function(k){return bm[k];}))||1;
+    var h='<div style="font-weight:800;color:var(--blu);margin-bottom:6px">Spesa per mese</div>';
+    ks.slice(0,6).forEach(function(k,i){var prev=ks[i+1];var d=(prev!=null)?((bm[k]-bm[prev])/(bm[prev]||1)*100):null;var dt=(d==null)?'':(' <small style="color:'+(d>=0?'#c0392b':'#1e7a46')+';font-weight:800">'+(d>=0?'+':'')+d.toFixed(0)+'%</small>');
+      h+='<div class="fbar"><span class="fn">'+ymLabel(k)+dt+'</span><span class="fv">'+eur(bm[k])+'</span></div><div style="height:5px;background:#eef5f1;border-radius:4px;margin:2px 0 7px"><div style="height:5px;background:var(--blu);border-radius:4px;width:'+Math.round(bm[k]/mx*100)+'%"></div></div>';});
+    box.innerHTML=h;return;
+  }
+  if(kind==='categoria'){
+    var cur=_pMonthNow();var bc={},tot=0;ACQ.forEach(function(a){if(ym(a.data)!==cur)return;var im=parseFloat(a.importo);if(isNaN(im))im=0;var c=a.sett||a.cat||'(altro)';bc[c]=(bc[c]||0)+im;tot+=im;});
+    var ck=Object.keys(bc).sort(function(a,b){return bc[b]-bc[a];});if(!ck.length){box.innerHTML='<div class="muted">Nessun dato per questo mese.</div>';return;}
+    var h='<div style="font-weight:800;color:var(--blu);margin-bottom:6px">'+ymLabel(cur)+' per categoria — totale '+eur(tot)+'</div>';
+    ck.forEach(function(c){h+='<div class="fbar"><span class="fn">'+esc(c)+'</span><span class="fv">'+eur(bc[c])+'</span></div>';});
+    box.innerHTML=h;return;
+  }
+  if(kind==='prodotto'){
+    var name=prompt('Scrivi il prodotto da cercare (anche solo una parola):');if(name==null)return;name=(''+name).trim().toLowerCase();if(!name){box.innerHTML='';return;}
+    box.innerHTML='<div class="muted" style="font-size:13px">Cerco…</div>';
+    loadListiniM().then(function(data){
+      var rows=[];data.forEach(function(f){f.items.forEach(function(x){if((x.d||'').toLowerCase().indexOf(name)>=0)rows.push({forn:f.forn,x:x});});});
+      if(!rows.length){box.innerHTML='<div class="muted">Nessun prodotto trovato per «'+esc(name)+'».</div>';return;}
+      rows.sort(function(a,b){return (a.x.d||'').localeCompare(b.x.d||'');});
+      box.innerHTML='<div style="font-weight:800;margin-bottom:6px">Andamento «'+esc(name)+'»</div>'+rows.slice(0,25).map(function(r){var x=r.x;var ch=(x.chg!=null)?(' <small style="color:'+(x.chg>0.4?'#c0392b':(x.chg<-0.4?'#1e7a46':'#777'))+';font-weight:800">'+(x.chg>0?'+':'')+x.chg.toFixed(0)+'%</small>'):'';var prev=(x.from!=null)?(' <small style="color:#999">prec. '+eur(x.from)+'</small>'):'';return '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #f0ece9;font-size:13px"><span>'+esc(x.d)+' <small style="color:#999">'+esc(r.forn)+'</small>'+prev+'</span><span style="white-space:nowrap;font-weight:800">'+eur(x.to)+ch+'</span></div>';}).join('');
+    });
+    return;
+  }
   if(kind==='spesa'){
     var byM={};ACQ.forEach(function(a){var k=ym(a.data);if(!k)return;var im=parseFloat(a.importo);if(isNaN(im))im=0;if(!byM[k])byM[k]={tot:0,forn:{}};byM[k].tot+=im;var fn=a.forn||'(altro)';byM[k].forn[fn]=(byM[k].forn[fn]||0)+im;});
     var keys=Object.keys(byM).sort().reverse();if(!keys.length){box.innerHTML='<div class="muted">Nessun dato.</div>';return;}
