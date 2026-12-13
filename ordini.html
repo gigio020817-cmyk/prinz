@@ -252,7 +252,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='13/12 21:25';
+const APP_VER='13/12 22:20';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -439,17 +439,28 @@ async function openRiep(){
   // 3) BOZZA ORDINE (orddraft): quello che stai aggiungendo tu adesso dai fornitori → Chef (salta ciò già chiesto da un reparto)
   try{var _sr={};function _addSr(nm){if(!nm)return;_sr[norm2(nm)]=1;var rr=resolveReq(nm);if(rr&&rr.prod)_sr[norm2(rr.prod)]=1;}all.forEach(function(x){_addSr(x.n);});var od=await sb('kitchen_meta?k=eq.orddraft&select=v');var draft=(od&&od[0]&&od[0].v&&od[0].v.draft)||{};Object.keys(draft).forEach(function(sup){var its=(draft[sup]&&draft[sup].items)||{};Object.keys(its).forEach(function(nm){var d=its[nm];if(!(d&&d.q&&parseFloat((''+d.q).replace(',','.'))!==0))return;if(_sr[norm2(nm)])return;_sr[norm2(nm)]=1;all.push({rep:'Chef',_src:sup,n:nm,q:(''+d.q),u:(d.u||''),at:''});});});}catch(e){}
   var seen={},merged=[];all.forEach(function(x){var kk=(x.rep+'|'+x.n+'|'+x.q+'|'+x.u).toLowerCase();if(seen[kk])return;seen[kk]=1;merged.push(x);});
+  window.RIEPSHOWDONE=false;await loadRiepDone(today);
   renderRiep(merged,today);
  }catch(e){box.innerHTML='<div class="riepbox"><div class="riephd">⚠️ Errore di collegamento</div><div style="padding:0 20px 18px"><button class="riepx" onclick="closeRiep()">Chiudi</button></div></div>';}
 }
+window.RIEPDONE={};window.RIEPSHOWDONE=false;
+function _riepDoneSig(rep,n){return ((rep||'')+'|'+(n||'')).toLowerCase();}
+async function loadRiepDone(today){try{var r=await sb('kitchen_meta?k=eq.'+encodeURIComponent('riepdone|'+today)+'&select=v');window.RIEPDONE=(r&&r[0]&&r[0].v&&r[0].v.sigs)||{};}catch(e){window.RIEPDONE={};}}
+async function saveRiepDone(today){try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'riepdone|'+(today||_riepYmd()),v:{sigs:(window.RIEPDONE||{}),at:Date.now()}})});}catch(e){}}
+function riepDone(el){var sig=el&&el.getAttribute('data-sig');if(!sig)return;window.RIEPDONE=window.RIEPDONE||{};if(window.RIEPDONE[sig])delete window.RIEPDONE[sig];else window.RIEPDONE[sig]=1;saveRiepDone(window._riepToday);renderRiep(window._riepMerged,window._riepToday);}
+function riepToggleShowDone(){window.RIEPSHOWDONE=!window.RIEPSHOWDONE;renderRiep(window._riepMerged,window._riepToday);}
 function renderRiep(items,today){
+ window._riepMerged=items;window._riepToday=today;var DONE=window.RIEPDONE||{};var showDone=!!window.RIEPSHOWDONE;
  var byRep={};items.forEach(function(x){(byRep[x.rep]=byRep[x.rep]||[]).push(x);});
  var reps=Object.keys(byRep).sort();
  var dl=today.split('-').reverse().join('/');
- var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div>'+_hubTabs('chi')+'<div id="riepsheet"><div class="riept">RIEPILOGO ORDINI — '+dl+'</div><div class="rieps">Prinz Rudolf · chi ha ordinato cosa — controllate cosa manca</div>';
+ var doneCount=0,totCount=0;items.forEach(function(x){if(_isNote(x)){_splitNote(x.n).parts.forEach(function(p){totCount++;if(DONE[_riepDoneSig(x.rep,p)])doneCount++;});}else{totCount++;if(DONE[_riepDoneSig(x.rep,x.n)])doneCount++;}});
+ var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div>'+_hubTabs('chi')+'<div id="riepsheet"><div class="riept">RIEPILOGO ORDINI — '+dl+'</div><div class="rieps">Prinz Rudolf · tocca ☐ per confermare che è a posto</div>';
+ if(doneCount>0){h+='<div style="text-align:center;margin:7px 0"><button onclick="riepToggleShowDone()" style="border:1px solid var(--line);background:#f6f1e4;border-radius:20px;font-size:12px;font-weight:700;color:#5a4600;padding:5px 13px;cursor:pointer">'+(showDone?'🙈 nascondi fatti':'👁 mostra fatti')+' ('+doneCount+')</button></div>';}
  if(!reps.length){h+='<div class="riepempty">Nessun ordine ricevuto oggi. (I reparti mandano la loro lista dalle app ricette.)</div>';}
- reps.forEach(function(rp){h+='<div class="riepgrp"><div class="riepgh">'+esc(rp)+'</div>';byRep[rp].sort(function(a,b){return (a.n||'').localeCompare(b.n||'');}).forEach(function(x){if(_isNote(x)){var sp=_splitNote(x.n);h+='<div class="riepit" style="background:#fff8e6"><span class="riepn" style="font-weight:800">'+esc(sp.head)+'</span></div>';sp.parts.forEach(function(p){h+='<div class="riepit"><span class="riepck">☐</span><span class="riepn">'+esc(p)+'</span>'+_promoBtn(p,(x._src||rp))+'</div>';});}else{h+='<div class="riepit"><span class="riepck">☐</span><span class="riepn">'+esc(x.n)+'</span><span class="riepq">'+esc(x.q)+' '+esc(x.u)+'</span>'+_promoBtn(x.n,(x._src||rp))+'</div>';}});h+='</div>';});
- h+='<div class="riepfoot">Totale righe: '+items.length+' · Firma: __________________</div></div></div>';
+ function _itRow(rp,name,extraQ,promoSrc){var sig=_riepDoneSig(rp,name);var isd=!!DONE[sig];if(isd&&!showDone)return '';var ck='<span class="riepck" onclick="riepDone(this)" data-sig="'+esc(sig)+'" style="cursor:pointer;'+(isd?'color:#2e7d46':'')+'">'+(isd?'✓':'☐')+'</span>';var nm=isd?('<span class="riepn" style="text-decoration:line-through;color:#aaa">'+esc(name)+'</span>'):('<span class="riepn">'+esc(name)+'</span>');return '<div class="riepit">'+ck+nm+(extraQ?('<span class="riepq">'+extraQ+'</span>'):'')+(isd?'':_promoBtn(name,promoSrc))+'</div>';}
+ reps.forEach(function(rp){var inner='',rdone=0,rtot=0;byRep[rp].slice().sort(function(a,b){return (a.n||'').localeCompare(b.n||'');}).forEach(function(x){if(_isNote(x)){var sp=_splitNote(x.n);var ph='';sp.parts.forEach(function(p){rtot++;if(DONE[_riepDoneSig(rp,p)])rdone++;ph+=_itRow(rp,p,'',(x._src||rp));});if(ph)inner+='<div class="riepit" style="background:#fff8e6"><span class="riepn" style="font-weight:800">'+esc(sp.head)+'</span></div>'+ph;}else{rtot++;if(DONE[_riepDoneSig(rp,x.n)])rdone++;inner+=_itRow(rp,x.n,esc(x.q)+' '+esc(x.u),(x._src||rp));}});var rem=rtot-rdone;h+='<div class="riepgrp"><div class="riepgh">'+esc(rp)+' <span style="font-size:11px;color:var(--muted);font-weight:600">'+(rem>0?('· '+rem+' da fare'):'· ✓ fatto')+'</span></div>'+inner+'</div>';});
+ h+='<div class="riepfoot">Totale: '+totCount+' · da fare: '+(totCount-doneCount)+' · Firma: __________________</div></div></div>';
  document.getElementById('riep').innerHTML=h;
 }
 function _isNote(x){return (!x.q && !x.u) && /^\s*📝/.test(x.n||'');}
@@ -468,7 +479,10 @@ async function openOrdReport(){
   var cnt={},keep=[],del=[];
   rows.forEach(function(r){var by=((r.v&&r.v.by)||'—');cnt[by]=(cnt[by]||0)+1;if(cnt[by]<=3){keep.push(r);}else{del.push(r.k);}});
   del.forEach(function(k){sb('kitchen_meta?k=eq.'+encodeURIComponent(k),{method:'DELETE'}).catch(function(){});});
-  renderOrdReport(keep);
+  var persons={};keep.forEach(function(r){persons[((r.v&&r.v.by)||'—')]=1;});
+  var extra=[];
+  try{var orv=await sb('kitchen_meta?k=eq.'+encodeURIComponent('ordreview|'+_riepYmd())+'&select=v');var oitems=(orv&&orv[0]&&orv[0].v&&orv[0].v.items)||[];var byR={};oitems.forEach(function(it){var rep=it.rep||'Cucina';(byR[rep]=byR[rep]||[]).push(it);});Object.keys(byR).forEach(function(rep){if(persons[rep])return;var its=byR[rep];var at='';its.forEach(function(x){if((x.at||'')>at)at=x.at;});extra.push({v:{by:rep,at:at||new Date().toISOString(),src:(its[0]&&its[0]._src)||'',items:its.map(function(x){return {n:x.n,q:x.q,u:x.u};})}});});}catch(e){}
+  renderOrdReport(keep.concat(extra));
  }catch(e){box.innerHTML='<div class="riepbox"><div class="riephd">⚠️ Errore di collegamento</div><div style="padding:0 20px 18px"><button class="riepx" onclick="closeRiep()">Chiudi</button></div></div>';}
 }
 function renderOrdReport(rows){
@@ -493,19 +507,23 @@ async function openResoconto(){
  var box=document.getElementById('riep');box.style.display='flex';
  box.innerHTML='<div class="riepbox"><div class="riephd">Carico…</div></div>';
  try{
+  var today=_riepYmd();var todayU=new Date().toISOString().slice(0,10);
+  var combined={};
+  try{var ol=await sb('kitchen_meta?k=like.'+encodeURIComponent('ordlog|')+'*&select=v');(ol||[]).forEach(function(r){var v=r.v||{};var dd=(v.date||'');if(dd!==today&&dd!==todayU)return;var f=v.forn||'—';combined[f]=combined[f]||{items:{},altro:'',sent:false};(v.items||[]).forEach(function(it){if(it&&it.n)combined[f].items[it.n]={q:(it.q!=null?(''+it.q):''),u:it.u||''};});if(((v.altro||'')+'').trim())combined[f].altro=(''+v.altro).trim();combined[f].sent=true;});}catch(e){}
   var r=await sb('kitchen_meta?k=eq.orddraft&select=v');
   var draft=(r&&r[0]&&r[0].v&&r[0].v.draft)||{};
-  renderResoconto(draft);
+  Object.keys(draft).forEach(function(f){var it=(draft[f]&&draft[f].items)||{};combined[f]=combined[f]||{items:{},altro:'',sent:false};Object.keys(it).forEach(function(n){combined[f].items[n]={q:(''+(it[n].q||'')),u:it[n].u||''};});if((((draft[f]&&draft[f].altro)||'')+'').trim())combined[f].altro=(''+draft[f].altro).trim();});
+  renderResoconto(combined);
  }catch(e){box.innerHTML='<div class="riepbox"><div class="riephd">⚠️ Errore di collegamento</div><div style="padding:0 20px 18px"><button class="riepx" onclick="closeRiep()">Chiudi</button></div></div>';}
 }
 function renderResoconto(draft){
  var forns=Object.keys(draft||{}).filter(function(f){var it=(draft[f]&&draft[f].items)||{};return Object.keys(it).length||((draft[f]&&draft[f].altro)||'').trim();}).sort();
- var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div>'+_hubTabs('forn')+'<div id="riepsheet"><div class="riept">&#128196; ORDINE — per fornitore</div><div class="rieps">Prinz Rudolf · tutto quello che stai ordinando, diviso per fornitore</div>';
+ var h='<div class="riepbox"><div class="riepbar"><button class="riepprint" onclick="printRiep()">🖨️ Stampa</button><button class="riepx" onclick="closeRiep()">Chiudi</button></div>'+_hubTabs('forn')+'<div id="riepsheet"><div class="riept">&#128196; ORDINE — per fornitore</div><div class="rieps">Prinz Rudolf · ordine per fornitore (bozza + già inviati oggi)</div>';
  if(!forns.length){h+='<div class="riepempty">Nessun ordine in bozza al momento.</div>';}
  var tot=0;
  forns.forEach(function(f){
   var it=(draft[f]&&draft[f].items)||{};var names=Object.keys(it).sort();
-  h+='<div class="riepgrp"><div class="riepgh">'+esc(f)+'</div>';
+  var _sent=(draft[f]&&draft[f].sent);h+='<div class="riepgrp"><div class="riepgh">'+esc(f)+(_sent?' <span style="font-size:11px;color:#2e7d46;font-weight:800">✓ inviato</span>':' <span style="font-size:11px;color:#c9a227;font-weight:800">in bozza</span>')+'</div>';
   names.forEach(function(n){tot++;h+='<div class="riepit"><span class="riepn">'+esc(n)+'</span><span class="riepq">'+esc(''+(it[n].q||''))+' '+esc(it[n].u||'')+'</span></div>';});
   var altro=((draft[f]&&draft[f].altro)||'').trim();
   if(altro){h+='<div class="riepit"><span class="riepn" style="font-style:italic;color:#777">Note: '+esc(altro)+'</span></div>';}
@@ -685,7 +703,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 21:25</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 22:20</div>
 <div id="bollamodal"></div>
 </body>
 </html>
