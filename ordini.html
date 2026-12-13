@@ -240,7 +240,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='13/12 14:00';
+const APP_VER='13/12 14:40';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -365,7 +365,8 @@ function addOfferToOrder(i){
   var qel=document.getElementById('offq_'+i),uel=document.getElementById('offu_'+i);
   var q=qel?(''+qel.value).trim():'';var u=uel?(uel.dataset.u||'kg'):offDefU(it);
   if(!q){alert('Scrivi la quantità');if(qel)qel.focus();return;}
-  var dr=getDraft();dr[it.forn]=dr[it.forn]||{items:{},altro:''};dr[it.forn].items[it.prod]={q:q,u:u};saveDraft(dr);
+  var pname=it.prod+' — ⭐ OFFERTA volantino € '+(''+it.prezzo).replace('.',',');
+  var dr=getDraft();dr[it.forn]=dr[it.forn]||{items:{},altro:''};dr[it.forn].items[pname]={q:q,u:u};saveDraft(dr);
   var d=jget('off_done','{}');d[offKey(it)]=true;try{localStorage.setItem('off_done',JSON.stringify(d));}catch(e){}
   renderOfferte();
   try{renderList(document.getElementById('q')?document.getElementById('q').value:'');}catch(e){}
@@ -637,7 +638,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 14:00</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 14:40</div>
 <div id="bollamodal"></div>
 </body>
 </html>
