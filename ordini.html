@@ -252,7 +252,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='13/12 19:40';
+const APP_VER='13/12 20:20';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -419,6 +419,7 @@ function unmatchedBanner(um){var cnt=um.reduce(function(a,b){return a+b.items.le
 function clearUnmatched(){var um=unmatchedGroups();if(!um.length)return;if(!confirm('Svuotare i prodotti non abbinati? Non erano in ordine comunque — poi li riaggiungi col nome giusto.'))return;var dr=getDraft();um.forEach(function(u){delete dr[u.grp];});saveDraft(dr);var qe=document.getElementById('q');renderList(qe?qe.value:'');}
 /* ===== Riepilogo: chi ha ordinato cosa ===== */
 function _riepYmd(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+async function logChefSent(items){if(!items||!items.length)return;var key='ordreview|'+_riepYmd();var todayU=new Date().toISOString().slice(0,10);try{var seen={};function addSeen(nm){if(!nm)return;seen[norm2(nm)]=1;var rr=resolveReq(nm);if(rr&&rr.prod)seen[norm2(rr.prod)]=1;}var r=await sb('kitchen_meta?k=eq.'+encodeURIComponent(key)+'&select=v');var cur=(r&&r[0]&&r[0].v&&r[0].v.items)||[];cur.forEach(function(x){addSeen(x.n);});try{var oh=await sb('kitchen_meta?k=like.'+encodeURIComponent('ordhist|')+'*&select=v');(oh||[]).forEach(function(rr){var v=rr.v||{};var dd=(v.date||'');if(dd!==_riepYmd()&&dd!==todayU)return;(v.items||[]).forEach(function(it){addSeen(it.n);});});}catch(e){}var added=false;items.forEach(function(it){if(!it||!it.n)return;if(seen[norm2(it.n)])return;seen[norm2(it.n)]=1;cur.push({rep:'Chef',_src:'',n:it.n,q:(it.q!=null?(''+it.q):''),u:it.u||'',at:new Date().toISOString()});added=true;});if(added)await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:key,v:{items:cur,at:Date.now()}})});}catch(e){}}
 async function logProcessed(items){if(!items||!items.length)return;var key='ordreview|'+_riepYmd();try{var r=await sb('kitchen_meta?k=eq.'+encodeURIComponent(key)+'&select=v');var cur=(r&&r[0]&&r[0].v&&r[0].v.items)||[];var seen={};cur.forEach(function(x){seen[((x.rep||'')+'|'+(x.n||'')+'|'+(x.q||'')+'|'+(x.u||'')).toLowerCase()]=1;});items.forEach(function(it){if(!it)return;var rep=(((it.by||'')+'').trim())||_repOf(it._pk,it);var o={rep:rep,_src:(it.src||it.wk||''),n:it.n||'',q:(it.q!=null?(''+it.q):''),u:it.u||'',at:it.at||new Date().toISOString()};var kk=(o.rep+'|'+o.n+'|'+o.q+'|'+o.u).toLowerCase();if(seen[kk])return;seen[kk]=1;cur.push(o);});await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:key,v:{items:cur,at:Date.now()}})});}catch(e){}}
 function _repOf(k,it){if(it&&it.src)return it.src;if(it&&it.wk)return it.wk;var s=(k||'').replace(/^pastreq_?_?/,'');return s?s.charAt(0).toUpperCase()+s.slice(1):'Cucina';}
 async function openRiep(){
@@ -665,7 +666,7 @@ function inviaOrdine(enc){const name=decodeURIComponent(enc);const s=allSupplier
   const today=new Date().toLocaleDateString('it-IT');
   let msg="Ordine Prinz Rudolf - "+today+"\n\n"+lines.join("\n");
   window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(msg),"_blank");
-  try{var _items=[];Object.keys(dr.items).forEach(function(n){var d=dr.items[n];if(d.q&&parseFloat(d.q)!==0)_items.push({n:n,q:d.q,u:d.u||''});});var _d=new Date();var _ymd=_d.getFullYear()+'-'+('0'+(_d.getMonth()+1)).slice(-2)+'-'+('0'+_d.getDate()).slice(-2);sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'ordlog|'+fornKey(name)+'|'+_ymd,v:{forn:name,date:_ymd,items:_items,altro:(dr.altro||'').trim(),at:new Date().toISOString()}})}).catch(function(){});}catch(_e){}
+  try{var _items=[];Object.keys(dr.items).forEach(function(n){var d=dr.items[n];if(d.q&&parseFloat(d.q)!==0)_items.push({n:n,q:d.q,u:d.u||''});});var _d=new Date();var _ymd=_d.getFullYear()+'-'+('0'+(_d.getMonth()+1)).slice(-2)+'-'+('0'+_d.getDate()).slice(-2);sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'ordlog|'+fornKey(name)+'|'+_ymd,v:{forn:name,date:_ymd,items:_items,altro:(dr.altro||'').trim(),at:new Date().toISOString()}})}).catch(function(){});logChefSent(_items);}catch(_e){}
   const all=getDraft();delete all[name];saveDraft(all);openSup(enc);
 }
 function azzera(enc){if(!confirm("Vuoi davvero azzerare l'ordine?\nLe quantità inserite verranno cancellate."))return;const name=decodeURIComponent(enc);const all=getDraft();delete all[name];saveDraft(all);openSup(enc);}
@@ -679,7 +680,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 19:40</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 20:20</div>
 <div id="bollamodal"></div>
 </body>
 </html>
