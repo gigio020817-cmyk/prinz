@@ -57,9 +57,9 @@ html.emb header{display:none}
   <div id="daconf"></div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 13/12 23:55</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 00:15</div>
 <script>
-var APP_VER='13/12 23:55';
+var APP_VER='14/12 00:15';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 async function sb(p){
@@ -241,7 +241,14 @@ function _parseGastro(txt){var re=/\b(KG|NR|ST|LT|PZ|CT|L)\s+([\d]+,[\d]+)\s+([\
 function _buildLnorm(L){return Object.keys(L).map(function(c){return {c:c,n:_norm(L[c].d),u:(L[c].u||'').toUpperCase(),last:((L[c].hist||[]).filter(function(x){return x&&x.p!=null;}).slice(-1)[0]||{}).p};}).filter(function(x){return x.n;});}
 function _matchL(Lnorm,desc){var nd={};_norm(desc).split(' ').forEach(function(w){nd[w]=1;});var best=null,bs=0;Lnorm.forEach(function(e){var b=e.n.split(' ');var common=0;b.forEach(function(w){if(w.length>2&&nd[w])common++;});var sc=common/Math.max(1,b.length);if(sc>bs){bs=sc;best=e;}});return {e:best,sc:bs};}
 async function _sbPut(k,v){try{await fetch(SB+'/rest/v1/kitchen_meta?on_conflict=k',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:k,v:v})});}catch(e){}}
-var _SUP=[{forn:'GASTROFRESH',re:/gastro/i,lk:'listino|gastrofresh',parse:_parseGastro}];
+function _num(s){return parseFloat((''+s).replace(/\./g,'').replace(',','.'));}
+function _parseSieben(txt){var i=txt.lastIndexOf('Preis / prezzo');if(i>=0)txt=txt.slice(i+14);var j=txt.search(/Verpackung|imballaggio/);if(j>=0)txt=txt.slice(0,j);var re=/(\d{4,6})\s+(.+?)\s+(KG|ST|NR|PZ|LT|L)\s+([\d.]+,\d+)\s+([\d.]+,\d+)\s+EUR/g;var o=[],m;while((m=re.exec(txt))){var qty=_num(m[4]),price=_num(m[5]),d=m[2].replace(/\s+/g,' ').trim();if(price>0&&d.length>2)o.push({u:m[3],qty:qty,price:price,d:d});}return o;}
+function _parseCapone(txt){var i=txt.search(/DESCRIZIONE\s+PEZZI/);if(i>=0)txt=txt.slice(i+16);var j=txt.search(/CAUSALE TRASPORTO/);if(j>=0)txt=txt.slice(0,j);txt=txt.replace(/Ordine:\s*\S+\s+\d{1,2}\/\d{1,2}\/\d{4}/g,' ').replace(/Agente:|Rif\. interno:/g,' ').replace(/\s+/g,' ');var re=/([A-Z]{2}[A-Z0-9]{2,8})\s+([\d.]+,\d+)\s+(Cartone|Confezione|Pezzi|Pezzo|Cassa|KG|Barattolo|Busta|Sacco|Scatola|Vaschetta)\s+([\d.]+,\d+)\s+([\d.]+,\d+)\s+(.+?)\s+\d{1,3}(?=\s+[A-Z]{2}[A-Z0-9]{2,8}\s+[\d.]+,\d+\s+(?:Cartone|Confezione|Pezzi|Pezzo|Cassa|KG|Barattolo|Busta|Sacco|Scatola|Vaschetta)|\s*$)/g;var o=[],m;while((m=re.exec(txt))){var qty=_num(m[4]),tot=_num(m[5]),d=m[6].replace(/\s+/g,' ').trim();var price=qty>0?Math.round(tot/qty*1000)/1000:0;if(price>0&&d.length>2)o.push({u:m[3],qty:qty,price:price,d:d});}return o;}
+var _SUP=[
+ {forn:'GASTROFRESH',re:/gastro/i,lk:'listino|gastrofresh',parse:_parseGastro},
+ {forn:'SIEBENFÖRCHER',re:/sieben/i,lk:'listino|siebenforcher',parse:_parseSieben},
+ {forn:'CAPONE',re:/capone/i,lk:'listino|capone',parse:_parseCapone}
+];
 async function runUpdate(){
   var btn=document.getElementById('upBtn');if(btn){btn.disabled=true;btn.textContent='Leggo le bolle…';}
   try{
