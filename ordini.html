@@ -252,7 +252,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='13/12 20:20';
+const APP_VER='13/12 20:50';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -433,6 +433,8 @@ async function openRiep(){
   try{var oh=await sb('kitchen_meta?k=like.'+encodeURIComponent('ordhist|')+'*&select=v');(oh||[]).forEach(function(r){var v=r.v||{};var dd=(v.date||'');if(dd!==today&&dd!==todayU)return;var who=(((v.by||'')+'').trim())||v.src||'Cucina';(v.items||[]).forEach(function(it){all.push({rep:who,_src:(v.src||''),n:it.n||'',q:(it.q!=null?(''+it.q):''),u:it.u||'',at:v.at||''});});});}catch(e){}
   // 2) RICHIESTE ANCORA IN SOSPESO (pastreq)
   try{var rows=await sb('kitchen_meta?k=like.pastreq*&select=k,v');(rows||[]).forEach(function(r){((r.v&&r.v.items)||[]).forEach(function(it){var who=(((it.by||'')+'').trim())||_repOf(r.k,it);all.push({rep:who,_src:(it.src||it.wk||_repOf(r.k,it)),n:it.n||'',q:(it.q!=null?(''+it.q):''),u:it.u||'',at:it.at||''});});});}catch(e){}
+  // 3) BOZZA ORDINE (orddraft): quello che stai aggiungendo tu adesso dai fornitori → Chef (salta ciò già chiesto da un reparto)
+  try{var _sr={};function _addSr(nm){if(!nm)return;_sr[norm2(nm)]=1;var rr=resolveReq(nm);if(rr&&rr.prod)_sr[norm2(rr.prod)]=1;}all.forEach(function(x){_addSr(x.n);});var od=await sb('kitchen_meta?k=eq.orddraft&select=v');var draft=(od&&od[0]&&od[0].v&&od[0].v.draft)||{};Object.keys(draft).forEach(function(sup){var its=(draft[sup]&&draft[sup].items)||{};Object.keys(its).forEach(function(nm){var d=its[nm];if(!(d&&d.q&&parseFloat((''+d.q).replace(',','.'))!==0))return;if(_sr[norm2(nm)])return;_sr[norm2(nm)]=1;all.push({rep:'Chef',_src:sup,n:nm,q:(''+d.q),u:(d.u||''),at:''});});});}catch(e){}
   var seen={},merged=[];all.forEach(function(x){var kk=(x.rep+'|'+x.n+'|'+x.q+'|'+x.u).toLowerCase();if(seen[kk])return;seen[kk]=1;merged.push(x);});
   renderRiep(merged,today);
  }catch(e){box.innerHTML='<div class="riepbox"><div class="riephd">⚠️ Errore di collegamento</div><div style="padding:0 20px 18px"><button class="riepx" onclick="closeRiep()">Chiudi</button></div></div>';}
@@ -680,7 +682,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 20:20</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 13/12 20:50</div>
 <div id="bollamodal"></div>
 </body>
 </html>
