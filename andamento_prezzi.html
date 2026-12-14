@@ -57,9 +57,9 @@ html.emb header{display:none}
   <div id="daconf"></div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 10:25</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 10:45</div>
 <script>
-var APP_VER='14/12 10:25';
+var APP_VER='14/12 10:45';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 async function sb(p){
@@ -125,7 +125,7 @@ async function load(){
   try{var tr=await sb("kitchen_meta?k=like.topspesa*&select=k,v");if(tr&&tr.length){tr.sort((a,b)=>a.k<b.k?1:-1);TOPS=tr[0].v;}}catch(e){}
   try{var qd=await sb("kitchen_meta?k=eq.prezzi_daconf&select=v");DACONF=(qd&&qd[0]&&qd[0].v&&qd[0].v.items)||[];}catch(e){}
   document.getElementById('st').textContent='';
-  render();renderDaconf();maybeAutoUpdate();
+  render();renderDaconf();
 }
 function toggleSpesa(){MODE=MODE==='spesa'?'prezzi':'spesa';document.getElementById('sb2').classList.toggle('on',MODE==='spesa');render();}
 function renderSpesa(){
@@ -268,12 +268,12 @@ async function runUpdate(silent){
     var pr=await sb("kitchen_meta?k=eq.prezzi_letti&select=v");var READ=(pr&&pr[0]&&pr[0].v)||{};
     var qd=await sb("kitchen_meta?k=eq.prezzi_daconf&select=v");var QUEUE=(qd&&qd[0]&&qd[0].v&&qd[0].v.items)||[];
     var mi=await sb("kitchen_meta?k=eq.maracqidx&select=v");var docs=(mi&&mi[0]&&mi[0].v&&(mi[0].v.items||mi[0].v))||[];
-    var nSic=0,nNew=0,nDub=0,nDoc=0,nSalt=0;
+    var nSic=0,nNew=0,nDub=0,nDoc=0,nSalt=0,_proc=0,_more=false;
     for(var si=0;si<_SUP.length;si++){var S=_SUP[si];
       var lr=await sb("kitchen_meta?k=eq."+encodeURIComponent(S.lk)+"&select=v");var lis=(lr&&lr[0]&&lr[0].v)||{forn:S.forn,items:{}};var L=lis.items||{};
       var Lnorm=_buildLnorm(L);var srcSeen={};Object.keys(L).forEach(function(c){(L[c].hist||[]).forEach(function(h){if(h.src)srcSeen[h.src+'|'+c]=1;});});
       var todo=docs.filter(function(it){return S.re.test(it.forn||'')&&!READ[it.k];});
-      for(var i=0;i<todo.length;i++){var it=todo[i];
+      for(var i=0;i<todo.length;i++){if(_proc>=30){_more=true;break;}_proc++;var it=todo[i];
         var dv=await sb("kitchen_meta?k=eq."+encodeURIComponent(it.k)+"&select=v");var v=(dv&&dv[0]&&dv[0].v)||{};
         var txt='';try{txt=await _pdfText((v.img||'').split(',')[1]||'');}catch(e){}
         var lines=S.parse(txt);var imp=parseFloat((v.importo||'0').replace(',','.'))||0,sum=0;lines.forEach(function(l){sum+=l.price*l.qty;});
@@ -290,10 +290,11 @@ async function runUpdate(silent){
         READ[it.k]=it.data;
       }
       lis.items=L;lis.updated=Date.now();await _sbPut(S.lk,lis);
+      if(_more)break;
     }
     await _sbPut('prezzi_letti',READ);await _sbPut('prezzi_daconf',{items:QUEUE,at:Date.now()});await _sbPut('prezzi_autots',{at:Date.now()});
     DACONF=QUEUE;
-    if(!silent)alert('Lette '+nDoc+' bolle nuove\n'+nSic+' prezzi aggiornati\n'+nNew+' prodotti nuovi\n'+nDub+' da confermare'+(nSalt?('\n'+nSalt+' documenti saltati (anomali)'):''));
+    if(!silent)alert('Lette '+nDoc+' bolle nuove\n'+nSic+' prezzi aggiornati\n'+nNew+' prodotti nuovi\n'+nDub+' da confermare'+(nSalt?('\n'+nSalt+' documenti saltati (anomali)'):'')+(_more?'\n\n⚠️ Restano altre bolle: premi di nuovo 🔄 Aggiorna.':''));
     DATA=[];META={prod:0,punti:0,minD:'9999',maxD:'0'};HEALTH={byForn:{},lastDate:'',lastForn:'',month:0};await load();
   }catch(e){if(!silent)alert('Errore lettura bolle: '+e);}
   if(btn){btn.disabled=false;btn.textContent='🔄 Aggiorna prezzi';}
