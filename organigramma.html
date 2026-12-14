@@ -48,12 +48,42 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
 .pick{display:flex;flex-wrap:wrap;gap:8px}
 .foot{display:flex;gap:8px;justify-content:space-between;margin-top:10px;align-items:center}
 .lab2{font-size:12px;color:#777;font-weight:700;margin:2px 0 4px}
+/* selettore vista */
+.modeswitch{display:flex;gap:0;background:#efe9e6;border-radius:12px;padding:3px;margin:0 2px 14px;max-width:360px}
+.modeswitch button{flex:1;border:none;background:transparent;border-radius:9px;padding:9px;font-size:13.5px;font-weight:800;color:var(--muted);cursor:pointer}
+.modeswitch button.on{background:#fff;color:var(--wine);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* griglia settimana */
+.wkbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 2px 10px}
+.wklab{font-size:13px;font-weight:800;color:var(--wine)}
+.gridwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:#fff}
+#wgrid{border-collapse:collapse;width:100%;min-width:720px}
+#wgrid th,#wgrid td{border:1px solid var(--line);padding:0;text-align:center;vertical-align:middle}
+#wgrid thead th{background:#faf7f5;font-size:12px;font-weight:800;padding:6px 4px}
+#wgrid thead th .d{font-size:10.5px;color:var(--muted);font-weight:700}
+#wgrid .wend{background:#f3eef0}
+#wgrid td.nm,#wgrid th.nm{position:sticky;left:0;z-index:5;background:#fff;text-align:left;padding:6px 8px;font-weight:800;font-size:12.5px;white-space:nowrap;min-width:116px}
+#wgrid .nm .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#wgrid td.cell{cursor:pointer;height:40px;min-width:78px;font-size:11px;font-weight:700}
+#wgrid .box{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:3px;line-height:1.15}
+#wgrid .pz{font-size:10.5px;font-weight:800}
+#wgrid .tn{font-size:10px;opacity:.9}
+#wgrid .lib{background:#eceff1;color:#90a4ae;font-style:italic}
+.cover{margin:14px 2px 0}
+.cover h3{font-size:13px;margin:0 0 6px;color:var(--wine)}
+.cday{font-size:12px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.cday b{color:var(--ink)}
+.okc{color:#2e7d32;font-weight:800}.badc{color:#c62828;font-weight:800}
+.prow{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.prow .pn{flex:1;font-size:13px;font-weight:700}
+.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 8px;font-size:13px;cursor:pointer}
+.bigb{display:block;width:100%;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:800;cursor:pointer;margin-bottom:8px}
 @media print{
-  .bar,.addc,.cook.add,.st .h .ed,#ov{display:none!important}
+  .bar,.addc,.cook.add,.st .h .ed,#ov,.modeswitch,.wkbar{display:none!important}
   header{background:var(--wine)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff}
   .st,#pool{break-inside:avoid}
   #stations{grid-template-columns:repeat(2,1fr)}
+  .gridwrap{overflow:visible;border:none}#wgrid{min-width:0}
 }
 </style></head><body>
 <header>
@@ -63,23 +93,41 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
 <div class="bar">
   <button class="btn p" onclick="addCook()">＋ Cuoco</button>
   <button class="btn" onclick="addStation()">＋ Postazione</button>
+  <button class="btn" style="background:#128c7e;color:#fff;border-color:#128c7e" onclick="openCompiti()">👤 Compiti cuoco</button>
   <button class="btn g" onclick="window.print()">🖨️ Stampa</button>
   <button class="btn" onclick="openExport()">💾 Salva / Carica</button>
   <button class="btn" onclick="resetAll()">↺ Riparti</button>
 </div>
 <div class="wrap">
-  <div class="sec-t">I cuochi — toccane uno per cambiarlo nome/colore o eliminarlo</div>
-  <div id="pool"></div>
-  <div class="hint">Ogni postazione è divisa in <b>🌅 Mattina</b> e <b>🌙 Cena</b>: in ciascun turno premi <b>＋ cuoco</b> e scegli chi. Lo stesso cuoco può stare in più turni/postazioni. La <b>✕</b> lo toglie. Tocca <b>✎</b> per cambiare nome, colore e compiti della postazione. Tutto si salva da solo.</div>
-  <div class="sec-t">Postazioni</div>
-  <div id="stations"></div>
+  <div class="modeswitch">
+    <button id="mOrg" class="on" onclick="setMode('org')">👥 Organigramma</button>
+    <button id="mWeek" onclick="setMode('week')">📅 Settimana</button>
+  </div>
+  <div id="viewOrg">
+    <div class="sec-t">I cuochi — toccane uno per cambiarlo nome/colore o eliminarlo</div>
+    <div id="pool"></div>
+    <div class="hint">Ogni postazione è divisa in <b>🌅 Mattina</b> e <b>🌙 Cena</b>: in ciascun turno premi <b>＋ cuoco</b> e scegli chi. Lo stesso cuoco può stare in più turni/postazioni. La <b>✕</b> lo toglie. Tocca <b>✎</b> per cambiare nome, colore e compiti della postazione. Tutto si salva da solo.</div>
+    <div class="sec-t">Postazioni</div>
+    <div id="stations"></div>
+  </div>
+  <div id="viewWeek" style="display:none">
+    <div class="wkbar">
+      <button class="btn" onclick="shiftWeek(-7)">‹ sett.</button>
+      <span class="wklab" id="wklab">—</span>
+      <button class="btn" onclick="shiftWeek(7)">sett. ›</button>
+      <button class="btn" onclick="clearWeek()">↺ Svuota settimana</button>
+    </div>
+    <div class="hint">Tocca una casella e scegli: <b>🏖️ Libero</b>, oppure la <b>partita</b> e il turno (🌅 mattina · 🌙 cena · ☀️ tutto il giorno). In fondo vedi, giorno per giorno, chi è libero e quali partite restano <b>scoperte</b>.</div>
+    <div class="gridwrap"><table id="wgrid"></table></div>
+    <div class="cover" id="wcover"></div>
+  </div>
 </div>
 
 <div id="ov" onclick="if(event.target===this)closeOv()"><div class="card" id="ovcard"></div></div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 10/12 12:30</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 18:45</div>
 
 <script>
-var APP_VER='10/12 12:30';
+var APP_VER='14/12 18:45';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_org'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_org','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 var COLORS=['#2e7d32','#1565c0','#ad1457','#e65100','#6a4c93','#00838f','#8d6e63','#c62828','#558b2f','#4527a0','#546e7a','#ef6c00'];
 var LSKEY='organigramma_cucina_2027';
@@ -148,6 +196,7 @@ async function boot(){
   } // undefined = errore rete: resta il locale
 }
 function migrate(){ // compatibilità con la vecchia versione senza turni
+  if(!STATE.turni)STATE.turni={};
   (STATE.stations||[]).forEach(function(s){
     if(!s.m||!s.c){s.m={t:(s.tasks||[]),a:(s.assigned||[])};s.c={t:[],a:[]};delete s.tasks;delete s.assigned;}
     if(!s.m)s.m={t:[],a:[]}; if(!s.c)s.c={t:[],a:[]};
@@ -249,6 +298,110 @@ function openExport(){
 function doImport(){try{var o=JSON.parse(document.getElementById('exp').value);if(o&&o.cooks&&o.stations){STATE=o;migrate();closeOv();render();alert('Caricato ✓');}else alert('Testo non valido');}catch(e){alert('Testo non valido');}}
 function resetAll(){if(!confirm('Ripartire dallo schema di base? Perdi le assegnazioni su questo dispositivo.'))return;STATE=defaults();render();}
 
+/* ===== Vista Settimana (calendario turni) ===== */
+var WDAYS=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+var WEEK=null, WCUR=null, MODE='org';
+function setMode(m){
+  MODE=m;
+  document.getElementById('viewOrg').style.display=(m==='org')?'':'none';
+  document.getElementById('viewWeek').style.display=(m==='week')?'':'none';
+  document.getElementById('mOrg').classList.toggle('on',m==='org');
+  document.getElementById('mWeek').classList.toggle('on',m==='week');
+  if(m==='week'){ if(!WEEK)WEEK=mondayOf(new Date()); renderWeek(); }
+}
+function mondayOf(d){var x=new Date(d);var g=(x.getDay()+6)%7;x.setHours(0,0,0,0);x.setDate(x.getDate()-g);return x;}
+function wkKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtd(d){return d.getDate()+'/'+(d.getMonth()+1);}
+function shiftWeek(n){WEEK.setDate(WEEK.getDate()+n);renderWeek();}
+function wkMap(){if(!STATE.turni)STATE.turni={};var k=wkKey(WEEK);if(!STATE.turni[k])STATE.turni[k]={};return STATE.turni[k];}
+function wCell(cid,di){var m=wkMap();return (m[cid]&&m[cid][di])||null;}
+function wSet(cid,di,val){var m=wkMap();if(!m[cid])m[cid]={};if(val==null)delete m[cid][di];else m[cid][di]=val;save();renderWeek();}
+function renderWeek(){
+  if(!WEEK)WEEK=mondayOf(new Date());
+  var mon=new Date(WEEK);
+  document.getElementById('wklab').textContent='Sett. '+fmtd(mon)+' – '+fmtd(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6));
+  var h='<thead><tr><th class="nm">Cuoco</th>';
+  for(var i=0;i<7;i++){var dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);h+='<th class="'+(i>=5?'wend':'')+'">'+WDAYS[i]+'<div class="d">'+fmtd(dd)+'</div></th>';}
+  h+='</tr></thead><tbody>';
+  STATE.cooks.forEach(function(c){
+    h+='<tr><td class="nm"><span class="dot" style="background:'+c.color+'"></span>'+esc(c.name)+'</td>';
+    for(var i=0;i<7;i++){
+      var v=wCell(c.id,i);var we=i>=5?' wend':'';
+      if(v==='L'){h+='<td class="cell lib'+we+'" onclick="wpick('+q(c.id)+','+i+')"><div class="box">LIBERO</div></td>';}
+      else if(v&&v.s){var st=station(v.s);var col=st?st.color:'#777';var nm=st?st.name.split(' ')[0]:'?';var ic=v.t==='m'?'🌅':(v.t==='c'?'🌙':'☀️');h+='<td class="cell'+we+'" onclick="wpick('+q(c.id)+','+i+')" style="background:'+col+'18"><div class="box"><span class="pz" style="color:'+col+'">'+esc(nm)+'</span><span class="tn">'+ic+'</span></div></td>';}
+      else{h+='<td class="cell'+we+'" onclick="wpick('+q(c.id)+','+i+')"><div class="box" style="color:#ccc">+</div></td>';}
+    }
+    h+='</tr>';
+  });
+  h+='</tbody>';
+  document.getElementById('wgrid').innerHTML=h;
+  var ch='<h3>Coperture e riposi — giorno per giorno</h3>';
+  for(var i=0;i<7;i++){
+    var dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);
+    var liberi=[],byS={};
+    STATE.cooks.forEach(function(c){var v=wCell(c.id,i);if(v==='L')liberi.push(c.name);else if(v&&v.s){(byS[v.s]=byS[v.s]||[]).push(c.name);}});
+    var scoperte=STATE.stations.filter(function(s){return !byS[s.id];}).map(function(s){return s.name;});
+    ch+='<div class="cday"><b>'+WDAYS[i]+' '+fmtd(dd)+'</b> — Liberi: '+(liberi.length?esc(liberi.join(', ')):'nessuno')+' · '+(scoperte.length?('<span class="badc">scoperte: '+esc(scoperte.join(', '))+'</span>'):'<span class="okc">tutte coperte ✓</span>')+'</div>';
+  }
+  document.getElementById('wcover').innerHTML=ch;
+}
+function wpick(cid,di){
+  WCUR={cid:cid,di:di};var c=cook(cid);
+  var h='<h3>'+esc(c.name)+' — '+WDAYS[di]+'</h3><p class="lab2">Cosa fa questo giorno</p>';
+  h+='<button class="bigb" style="background:#eceff1;color:#607d8b" onclick="wdo(\'L\')">🏖️ Libero / Riposo</button>';
+  h+='<div class="lab2">Oppure lavora in:</div>';
+  STATE.stations.forEach(function(s){
+    h+='<div class="prow"><span class="pn" style="color:'+s.color+'">'+esc(s.name)+'</span>'+
+       '<button class="mini" title="Mattina" onclick="wdo({s:'+q(s.id)+',t:\'m\'})">🌅</button>'+
+       '<button class="mini" title="Cena" onclick="wdo({s:'+q(s.id)+',t:\'c\'})">🌙</button>'+
+       '<button class="mini" title="Tutto il giorno" onclick="wdo({s:'+q(s.id)+',t:\'mc\'})">☀️</button></div>';
+  });
+  h+='<div class="foot"><button class="btn" onclick="wdo(null)">✕ Svuota casella</button><button class="btn p" onclick="closeOv()">Chiudi</button></div>';
+  openOv(h);
+}
+function wdo(val){if(!WCUR)return;wSet(WCUR.cid,WCUR.di,val);closeOv();}
+function clearWeek(){if(!confirm('Svuotare tutta questa settimana?'))return;if(STATE.turni)delete STATE.turni[wkKey(WEEK)];save();renderWeek();}
+
+/* ===== Compiti per cuoco (mansionario) ===== */
+function cookTasks(cid){
+  var res={m:[],c:[]};
+  (STATE.stations||[]).forEach(function(s){
+    if(s.m&&s.m.a&&s.m.a.indexOf(cid)>=0&&s.m.t&&s.m.t.length) res.m.push({st:s.name,color:s.color,tasks:s.m.t});
+    if(s.c&&s.c.a&&s.c.a.indexOf(cid)>=0&&s.c.t&&s.c.t.length) res.c.push({st:s.name,color:s.color,tasks:s.c.t});
+  });
+  return res;
+}
+function openCompiti(sel){
+  var h='<h3>👤 Compiti per cuoco</h3><p class="lab2">Scegli un cuoco: vedi cosa deve fare e cosa pulire (mattina e cena). Col tasto 📱 glielo mandi su WhatsApp.</p>';
+  h+='<div class="pick" style="margin-bottom:10px">';
+  STATE.cooks.forEach(function(c){h+='<span class="cook" style="'+(sel===c.id?'box-shadow:0 0 0 2px #222;':'')+'" onclick="openCompiti('+q(c.id)+')"><span class="dot" style="background:'+c.color+'"></span>'+esc(c.name)+'</span>';});
+  h+='</div>';
+  if(sel){
+    var c=cook(sel),t=cookTasks(sel);
+    h+='<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px">';
+    h+='<div style="font-weight:800;color:'+c.color+';font-size:15px;margin-bottom:4px">'+esc(c.name)+'</div>';
+    if(!t.m.length&&!t.c.length){
+      h+='<div class="empty-a">Non è ancora assegnato a nessuna postazione. Mettilo in un turno (＋ cuoco su una partita) e qui compaiono i suoi compiti.</div>';
+    }else{
+      var blk=function(lab,cls,arr){if(!arr.length)return '';var x='<div class="shlab '+cls+'" style="margin-top:8px">'+lab+'</div>';arr.forEach(function(g){x+='<div style="font-weight:700;font-size:13px;margin:5px 0 1px;color:'+g.color+'">'+esc(g.st)+'</div><ul class="tasks">'+g.tasks.map(function(tt){return '<li>'+esc(tt)+'</li>';}).join('')+'</ul>';});return x;};
+      h+=blk('🌅 MATTINA','m',t.m);
+      h+=blk('🌙 CENA / SERA','c',t.c);
+    }
+    h+='</div>';
+    h+='<div class="foot"><button class="btn g" onclick="waCompiti('+q(sel)+')">📱 Manda su WhatsApp</button><button class="btn p" onclick="closeOv()">Chiudi</button></div>';
+  }else{
+    h+='<div class="foot"><div></div><button class="btn p" onclick="closeOv()">Chiudi</button></div>';
+  }
+  openOv(h);
+}
+function waCompiti(cid){
+  var c=cook(cid),t=cookTasks(cid);
+  if(!t.m.length&&!t.c.length){alert('Prima assegna '+c.name+' a una postazione.');return;}
+  var L=['Ciao '+c.name+', ecco i tuoi compiti in cucina:'];
+  var sec=function(lab,arr){if(!arr.length)return;L.push('');L.push(lab);arr.forEach(function(g){L.push('• '+g.st.toUpperCase());g.tasks.forEach(function(tt){L.push('   – '+tt);});});};
+  sec('🌅 MATTINA',t.m);sec('🌙 CENA / SERA',t.c);
+  window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(L.join('\n')),'_blank');
+}
 function openOv(html){document.getElementById('ovcard').innerHTML=html;document.getElementById('ov').classList.add('on');}
 function closeOv(){document.getElementById('ov').classList.remove('on');CUR=null;}
 
