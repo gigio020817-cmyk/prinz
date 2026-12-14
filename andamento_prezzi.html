@@ -57,9 +57,9 @@ html.emb header{display:none}
   <div id="daconf"></div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 12:05</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 13:20</div>
 <script>
-var APP_VER='14/12 12:05';
+var APP_VER='14/12 13:20';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 async function sb(p){
@@ -84,7 +84,7 @@ function _cv(id){return window.FOLD[id]?'▸':'▾';}
 function daysAgo(d){if(!d)return null;var a=new Date(d+'T00:00:00'),b=new Date();return Math.floor((b-a)/86400000);}
 function fmt(n){return n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtD(s){if(!s)return '';var p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s;}
-var ORTO=/pomodor|datterin|cherry|ramat|insalat|iceberg|lattug|rucola|misticanz|zucchin|zucca|melanzan|peperon|friggitell|cipoll|carot|sedano|finocchi|porri|cavol|broccol|bimi|spinac|spinacin|patate|topinambur|uva|fragol|\bmore\b|lampon|mirtill|pesche|melon|kiwi|aranc|limon|pompelm|frutto della passione|funghi|cardoncell|erengi|prezzemol|basilic|\berbe\b|banan|\bmele\b|\bpere\b|ananas|mango|cilieg|albicocch|susin|fichi|rapa|ravanell|asparag|fagiolin|cetriol|radicch/i;
+var ORTO=/pomodor|datterin|cherry|ramat|insalat|iceberg|lattug|rucola|misticanz|zucchin|zucca|melanzan|peperon|friggitell|cipoll|carot|sedano|finocchi|porri|cavol|broccol|bimi|spinac|spinacin|patate|topinambur|uva|fragol|\bmore\b|lampon|mirtill|pesche|melon|kiwi|aranc|limon|pompelm|frutto della passione|funghi|cardoncell|erengi|prezzemol|basilic|\berbe\b|banan|\bmele\b|\bpere\b|ananas|mango|cilieg|albicocch|susin|fichi|rapa|ravanell|asparag|fagiolin|cetriol|radicch|angur|cocomer|ribes|clementin|mandarin|cachi|kaki|melagran|melogran|nespol|carciof|scalogn|indivia|soncin|bietol|catalogn|rafano|uva spina|frutti di bosco|verdur|ortaggi|cavolfior|zucch/i;
 function isOrto(d){return ORTO.test(d||'');}
 async function load(){
   if(VIEWONLY){var _ub=document.getElementById('upBtn');if(_ub)_ub.style.display='none';}
@@ -141,7 +141,9 @@ function renderSpesa(){
 function toggleF(){ONLYCH=!ONLYCH;document.getElementById('fb').classList.toggle('on',ONLYCH);render();}
 function metaHtml(){
   var per=(META.minD!=='9999'&&META.maxD!=='0')?('dal <b>'+fmtD(META.minD)+'</b> al <b>'+fmtD(META.maxD)+'</b>'):'—';
-  return '<div class="meta"><div class="mh">📊 Cosa è stato analizzato</div>'+
+  var h='<div class="meta"><div class="mh" style="cursor:pointer" onclick="apFold(\'meta\')">📊 Cosa è stato analizzato <span style="float:right">'+_cv('meta')+'</span></div>';
+  if(window.FOLD.meta)return h+'</div>';
+  return h+
     '<div class="mr"><b>'+META.prod+'</b> prodotti · <b>'+META.punti+'</b> rilevazioni di prezzo · <b>'+DATA.length+'</b> fornitori</div>'+
     '<div class="mr">Periodo delle bolle: '+per+'</div>'+
     '<div class="mnote">Il confronto è sempre <b>ultimo prezzo vs prezzo precedente</b> della stessa bolla/fornitore. '+
@@ -154,7 +156,7 @@ function healthHtml(){
   var last=HEALTH.lastDate?fmtD(HEALTH.lastDate):'—';
   var lg=daysAgo(HEALTH.lastDate);
   var gap=(HEALTH.lastDate&&META.maxD!=='0'&&HEALTH.lastDate>META.maxD);
-  var h='<div class="meta" style="border-left-color:#1f6fb0"><div class="mh" style="color:#1f6fb0">📍 Tutto sotto controllo</div>';
+  var h='<div class="meta" style="border-left-color:#1f6fb0"><div class="mh" style="color:#1f6fb0;cursor:pointer" onclick="apFold(\'health\')">📍 Tutto sotto controllo <span style="float:right">'+_cv('health')+'</span></div>';if(!window.FOLD.health){
   h+='<div class="mr">Prezzi analizzati fino al <b>'+upTo+'</b></div>';
   h+='<div class="mr">Ultima bolla caricata: <b>'+last+'</b>'+(HEALTH.lastForn?(' ('+esc(HEALTH.lastForn)+')'):'')+(lg!=null?(' · '+lg+' giorni fa'):'')+'</div>';
   h+='<div class="mr">Bolle caricate questo mese: <b>'+HEALTH.month+'</b></div>';
@@ -164,7 +166,7 @@ function healthHtml(){
     fns.forEach(function(f){var dd=HEALTH.byForn[f];var g=daysAgo(dd);var col=(g==null)?'#777':(g<=7?'#1e7a46':(g<=20?'#b8860b':'#c0392b'));
       h+='<div class="arow" style="border-color:#e6eef7"><span class="an">'+esc(f)+'</span><span class="av" style="color:'+col+';font-weight:700">'+fmtD(dd)+(g!=null?(' · '+g+'gg'):'')+'</span></div>';});
     h+='</div>';}
-  h+='<div class="mnote">Qui vedi se le bolle arrivano e se i prezzi sono aggiornati. Se una bolla recente non risulta nei prezzi, va letta.</div></div>';
+  h+='<div class="mnote">Qui vedi se le bolle arrivano e se i prezzi sono aggiornati. Se una bolla recente non risulta nei prezzi, va letta.</div>';}h+='</div>';
   return h;
 }
 function alertKey(forn,d,to){return forn+'|'+d+'|'+Math.round((to||0)*100);}
@@ -190,13 +192,14 @@ function alertsHtml(){
     return '<div class="alert" style="background:#eef7f0;border-color:#bfe0cc;border-left-color:var(--down)"><div class="ahead" style="color:var(--down)">✓ '+(acked?'Tutti i rincari controllati':'Nessun prezzo anomalo')+'</div><div class="anote">'+(acked?'Hai già controllato tutti i rincari sopra soglia. 👍':'Nessun rincaro sopra soglia nelle ultime bolle.')+'</div>'+toggle+'</div>';
   }
   var fornOrd=Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length;});
-  var h='<div class="alert"><div class="ahead">⚠️ Rincari da chiedere ai fornitori ('+shown+')</div>'+
-    '<div class="anote" style="margin:0 0 8px">Divisi per fornitore: fai uno screenshot del blocco e invialo al fornitore per chiedere spiegazioni. 🥬 = ortofrutta (di solito stagionale). Premi <b style="color:#1e7a46">✓ OK</b> quando l\'hai controllato: sparisce da qui.</div>';
+  var h='<div class="alert"><div class="ahead" style="cursor:pointer" onclick="apFold(\'rincari\')">⚠️ Rincari da chiedere ai fornitori ('+shown+') <span style="float:right">'+_cv('rincari')+'</span></div>';
+  if(window.FOLD.rincari)return h+'</div>';
+  h+='<div class="anote" style="margin:0 0 8px">Divisi per fornitore: fai uno screenshot del blocco e invialo al fornitore per chiedere spiegazioni. 🥬 = ortofrutta (di solito stagionale). Premi <b style="color:#1e7a46">✓ OK</b> quando l\'hai controllato: sparisce da qui.</div>';
   fornOrd.forEach(function(fn){
     var arr=groups[fn].slice().sort(function(a,b){return ALERTS[b].chg-ALERTS[a].chg;});
     h+='<div class="agrp"><div class="agh">'+esc(fn)+' <span>'+arr.length+'</span></div>'+
       arr.map(function(idx){var a=ALERTS[idx];
-        var lk=a.src?' <a class="blk" href="bolla.html?id='+encodeURIComponent(a.src)+'" title="Apri la bolla">🔗 bolla</a>':'';
+        var lk=a.src?' <a class="blk" href="bolla.html?id='+encodeURIComponent(a.src)+'&q='+encodeURIComponent(a.d)+'&p='+encodeURIComponent(a.to)+'" title="Apri la bolla">🔗 bolla</a>':'';
         var btn=a.ackd
           ? '<button class="okb done" onclick="unackR('+idx+')" title="Rimetti tra i rincari da controllare">✓ controllato · annulla</button>'
           : '<button class="okb" onclick="ackR('+idx+')">✓ OK</button>';
@@ -228,7 +231,7 @@ function render(){
       var ch='<span class="ch flat">—</span>';
       if(x.chg!==null){var cls=x.chg>0.4?'up':(x.chg<-0.4?'down':'flat');var sign=x.chg>0?'+':'';ch='<span class="ch '+cls+'">'+sign+x.chg.toFixed(0)+'%</span>';}
       var sub=x.prevP!=null?('prec. € '+fmt(x.prevP)+(x.prevAt?' ('+x.prevAt+')':'')):('solo 1 prezzo');
-      var lk=x.src?' <a class="blk" href="bolla.html?id='+encodeURIComponent(x.src)+'">🔗 bolla</a>':'';
+      var lk=x.src?' <a class="blk" href="bolla.html?id='+encodeURIComponent(x.src)+'&q='+encodeURIComponent(x.d)+'&p='+encodeURIComponent(x.p)+'">🔗 bolla</a>':'';
       h+='<div class="it"><div class="nm">'+esc(x.d)+' <span class="u">'+esc(x.u)+'</span><div class="hist">ultimo '+(x.at||'')+' · '+sub+lk+'</div></div><div class="pr">€ '+fmt(x.p)+'</div>'+ch+'</div>';
     });
     h+='</div></div>';
@@ -241,7 +244,7 @@ function _loadScript(src){return new Promise(function(res,rej){var s=document.cr
 async function _pdfText(b64){var bin=atob(b64);var u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);var pdf=await window.pdfjsLib.getDocument({data:u8}).promise;var t='';for(var p=1;p<=pdf.numPages;p++){var pg=await pdf.getPage(p);var tc=await pg.getTextContent();t+=tc.items.map(function(x){return x.str;}).join(' ')+'\n';}return t;}
 function _clean(d){return (d||'').replace(/\bL\d{4,}A\d{2,}\b/gi,' ').replace(/#/g,' ').replace(/\s+/g,' ').trim();}
 function _norm(s){return _clean(s).toLowerCase().replace(/[àáâ]/g,'a').replace(/[èé]/g,'e').replace(/[ìí]/g,'i').replace(/[òó]/g,'o').replace(/[ùú]/g,'u').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
-function _sig(d){var m=_norm(d).match(/\d+\s?x\s?\d+|\d+\s?(?:kg|kgr|gr|g|lt|l|ml|cl|pz|ct|mt|cm)\b/g)||[];return m.map(function(t){return t.replace(/\s+/g,'');}).sort().join('|');}
+function _sig(d){var m=_norm(d).match(/\d+(?:kg|kgr|gr|g|lt|l|ml|cl|pz|mt|cm)?/g)||[];var o={};m.forEach(function(t){if(t.length>=2||/[a-z]/.test(t))o[t]=1;});return Object.keys(o).sort().join('|');}
 function _words(d){return _norm(d).split(' ').filter(function(w){return w.length>=3&&/[a-z]/.test(w);});}
 function _parseGastro(txt){var re=/\b(KG|NR|ST|LT|PZ|CT|L)\s+([\d]+,[\d]+)\s+([\d]+,[\d]+)\s+(.+?)\s+(\d{5,6})#?(?=\s+(?:KG|NR|ST|LT|PZ|CT|L)\s|\s*$)/g;var out=[],m;while((m=re.exec(txt))){var price=parseFloat(m[2].replace(',','.'));var qty=parseFloat(m[3].replace(',','.'));var d=m[4].replace(/\s+/g,' ').trim();if(price>0&&qty>0&&d.length>2)out.push({u:m[1],price:price,qty:qty,d:d});}return out;}
 function _buildLnorm(L){return Object.keys(L).map(function(c){return {c:c,w:_words(L[c].d),sg:_sig(L[c].d),u:(L[c].u||'').toUpperCase(),last:((L[c].hist||[]).filter(function(x){return x&&x.p!=null;}).slice(-1)[0]||{}).p};}).filter(function(x){return x.w.length;});}
@@ -325,12 +328,12 @@ async function maybeAutoUpdate(){
 function renderDaconf(){
   var box=document.getElementById('daconf');if(!box)return;var q=DACONF||[];
   if(!q.length){box.innerHTML='';return;}
-  var h='<div class="alert" style="background:#fff8e6;border-color:#e6c200;border-left-color:#c9a227"><div class="ahead" style="color:#8a6d00">🕵️ Prezzi da confermare ('+q.length+')</div><div class="anote" style="margin:0 0 8px">Letti dalle bolle ma incerti (prodotto nuovo, unità diversa o salto grosso). '+(VIEWONLY?'Li conferma lo chef.':'Conferma ✓ solo quelli giusti, scarta ✗ gli sbagliati.')+'</div>';
+  var h='<div class="alert" style="background:#fff8e6;border-color:#e6c200;border-left-color:#c9a227"><div class="ahead" style="color:#8a6d00;cursor:pointer" onclick="apFold(\'daconf\')">🕵️ Prezzi da confermare ('+q.length+') <span style="float:right">'+_cv('daconf')+'</span></div>';if(!window.FOLD.daconf){h+='<div class="anote" style="margin:0 0 8px">Letti dalle bolle ma incerti (prodotto nuovo, unità diversa o salto grosso). '+(VIEWONLY?'Li conferma lo chef.':'Conferma ✓ solo quelli giusti, scarta ✗ gli sbagliati.')+'</div>';
   q.forEach(function(a,i){
     var btns=VIEWONLY?'':'<button class="okb" onclick="confDaconf('+i+')">✓</button><button class="okb" style="background:#fdecea;color:#c0392b;border-color:#f1c4bb" onclick="rejDaconf('+i+')">✗</button>';
-    var lk=a.src?' · <a class="blk" href="bolla.html?id='+encodeURIComponent(a.src)+'">🔗 bolla</a>':'';
+    var lk=a.src?' · <a class="blk" href="bolla.html?id='+encodeURIComponent(a.src)+'&q='+encodeURIComponent(a.prodBolla)+'&p='+encodeURIComponent(a.a)+'">🔗 bolla</a>':'';
     h+='<div class="arow"><span class="an">'+esc(a.prodBolla)+'<br><small style="color:var(--muted)">→ '+esc(a.prodListino||'nuovo')+' · '+esc(a.motivo||'')+lk+'</small></span><span class="av">'+(a.da!=null?('€'+fmt(a.da)+' → '):'')+'<b>€'+fmt(a.a)+'</b></span>'+btns+'</div>';
-  });
+  });}
   h+='</div>';box.innerHTML=h;
 }
 async function confDaconf(i){

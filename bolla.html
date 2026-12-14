@@ -1,82 +1,111 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Prinz Rudolf · Documento</title>
+<!doctype html><html lang="it"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bolla</title>
 <style>
-:root{--wine:#7a1f2b;--wd:#5c121c;--ink:#222;--muted:#777;--line:#e5e0dc;--bg:#f3f1ef}
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);display:flex;flex-direction:column}
-header{background:linear-gradient(160deg,var(--wine),var(--wd));color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;align-items:center;gap:10px;flex:none}
-header a.back{color:#fff;text-decoration:none;font-size:24px;font-weight:800;line-height:1;flex:none}
-header .ti{flex:1;min-width:0}
-header h1{margin:0;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header .sub{font-size:12px;opacity:.88;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.imp{flex:none;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:3px 9px;font-weight:800;font-size:12.5px;white-space:nowrap}
-#scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;width:100%;padding:10px 0 calc(14px + env(safe-area-inset-bottom))}
-#scroll canvas,#scroll img{display:block;width:calc(100% - 16px);height:auto;margin:0 auto 10px;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.18);background:#fff}
-.msg{padding:30px 18px;text-align:center;color:var(--muted)}
-</style></head><body>
-<header>
-  <a class="back" href="#" id="back" title="Indietro">‹</a>
-  <div class="ti"><h1 id="forn">Documento</h1><div class="sub" id="sub">—</div></div>
-  <div class="imp" id="imp" style="display:none"></div>
-</header>
-<div id="scroll"><div class="msg">Carico il documento…</div></div>
+:root{--bg:#f4f6f8;--card:#fff;--muted:#6b7785;--line:#e3e8ee;--accent:#1f6fb0}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:#1c2733;padding-bottom:40px}
+#bar{position:sticky;top:0;z-index:50;background:#fff8e6;border-bottom:2px solid #e6c200;padding:10px 12px}
+#bar .t{font-size:13px;color:#8a6d00;font-weight:700}
+#bar .p{font-size:20px;font-weight:800;color:#8a4a00}
+#bar .s{font-size:11px;color:#9a8640;margin-top:2px}
+#back{display:inline-block;margin:8px 12px 0;font-size:13px;color:var(--accent);text-decoration:none}
+#stat{padding:10px 14px;font-size:13px;color:var(--muted)}
+.pg{position:relative;margin:10px auto;max-width:100%;box-shadow:0 1px 6px rgba(0,0,0,.12);background:#fff}
+.pg canvas{display:block;width:100%;height:auto}
+.ov{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none}
+.hl{position:absolute;background:rgba(255,214,0,.0);border:2px solid #e8a400;border-radius:3px;box-shadow:0 0 0 2px rgba(232,164,0,.25)}
+.hl.price{background:rgba(255,224,0,.45);border-color:#d49300}
+.rowhl{position:absolute;background:rgba(31,111,176,.08);border-left:3px solid var(--accent)}
+img.full{display:block;width:100%;height:auto;margin:10px auto;max-width:900px}
+.warn{margin:12px 14px;padding:10px;background:#eef4fb;border:1px solid #cfe0f0;border-radius:8px;font-size:13px;color:#2a5a86}
+</style></head>
+<body>
+<a id="back" href="#" onclick="history.back();return false">‹ indietro</a>
+<div id="bar"><div class="t">Controlla sulla bolla:</div><div class="p" id="barp">—</div><div class="s" id="bars"></div></div>
+<div id="stat">Apro la bolla…</div>
+<div id="pages"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
-function q(n){return new URLSearchParams(location.search).get(n);}
-function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-function fmtD(s){if(!s)return '';var p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s;}
-function fmt(n){n=parseFloat(n);return isNaN(n)?'':n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});}
-// torna indietro: usa la cronologia, o un fallback. Se incorporato (embed) nascondo la freccia.
-(function(){var b=document.getElementById('back');if(q('embed')){b.style.display='none';return;}b.addEventListener('click',function(e){e.preventDefault();if(history.length>1)history.back();else location.href=(q('from')==='martina'?'martina.html':'andamento_prezzi.html');});})();
-function dataUrlToBytes(du){var b=atob(du.split(',')[1]);var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
-async function renderPdf(du){
-  var box=document.getElementById('scroll');box.innerHTML='';
-  try{
-    if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
-    var pdf=await pdfjsLib.getDocument({data:dataUrlToBytes(du)}).promise;
-    var cw=box.clientWidth-16; // larghezza utile
-    var dpr=Math.min(window.devicePixelRatio||1,2);
-    for(var p=1;p<=pdf.numPages;p++){
-      var page=await pdf.getPage(p);
-      var vp0=page.getViewport({scale:1});
-      var scale=cw/vp0.width;
-      var vp=page.getViewport({scale:scale*dpr});
-      var canvas=document.createElement('canvas');canvas.width=vp.width;canvas.height=vp.height;
-      canvas.style.width=cw+'px';
-      box.appendChild(canvas);
-      await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+function qp(n){var m=new RegExp('[?&]'+n+'=([^&]*)').exec(location.search);return m?decodeURIComponent(m[1].replace(/\+/g,' ')):'';}
+var ID=qp('id'),Q=qp('q'),P=qp('p');
+var PN=parseFloat(String(P).replace(',','.'));
+function stat(s){document.getElementById('stat').innerHTML=s;}
+function _norm(s){return String(s||'').toLowerCase().replace(/[àáâä]/g,'a').replace(/[èéê]/g,'e').replace(/[ìí]/g,'i').replace(/[òóô]/g,'o').replace(/[ùú]/g,'u').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
+function _words(s){return _norm(s).split(' ').filter(function(w){return w.length>=3&&!/^\d+$/.test(w);});}
+var QW=_words(Q);
+function jac(aw){if(!QW.length||!aw.length)return 0;var sa={};QW.forEach(function(w){sa[w]=1;});var inter=0,sb={};aw.forEach(function(w){if(!sb[w]){sb[w]=1;if(sa[w])inter++;}});var uni=Object.keys(sa).length+Object.keys(sb).length-inter;return uni?inter/uni:0;}
+function priceEq(tok){var m=String(tok).match(/\d+[.,]\d{2}(?!\d)/);if(!m||isNaN(PN))return false;var v=parseFloat(m[0].replace(',','.'));return Math.abs(v-PN)<0.005;}
+
+// banner
+document.getElementById('barp').textContent=(Q?Q+'  ':'')+(isNaN(PN)?'':('€ '+PN.toFixed(2).replace('.',',')));
+document.getElementById('bars').textContent=isNaN(PN)?'':'il prezzo evidenziato in giallo è questo';
+
+async function sb(p){for(var a=0;a<4;a++){try{var r=await fetch(SB+'/rest/v1/'+p,{headers:{apikey:KEY},cache:'no-store'});if(r.ok){var j=await r.json();if(Array.isArray(j))return j;}}catch(e){}await new Promise(function(x){setTimeout(x,500*(a+1));});}return [];}
+
+function b64toU8(b64){var raw=atob(b64);var u=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u;}
+
+async function renderPdf(b64){
+  var pdf=await pdfjsLib.getDocument({data:b64toU8(b64)}).promise;
+  var wrap=document.getElementById('pages');wrap.innerHTML='';
+  var cw=Math.min(window.innerWidth-8,900);
+  var foundAny=false;
+  for(var pn=1;pn<=pdf.numPages;pn++){
+    var page=await pdf.getPage(pn);
+    var vp0=page.getViewport({scale:1});
+    var scale=cw/vp0.width;
+    var vp=page.getViewport({scale:scale});
+    var pgd=document.createElement('div');pgd.className='pg';pgd.style.width=vp.width+'px';
+    var cv=document.createElement('canvas');cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);
+    pgd.appendChild(cv);
+    var ov=document.createElement('div');ov.className='ov';pgd.appendChild(ov);
+    wrap.appendChild(pgd);
+    await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    // text items
+    var tc=await page.getTextContent();
+    var items=tc.items.map(function(it){var tx=pdfjsLib.Util.transform(vp.transform,it.transform);var fh=Math.hypot(tx[2],tx[3]);return {s:it.str,x:tx[4],y:tx[5],fh:fh,w:(it.width||0)*scale};}).filter(function(it){return it.s&&it.s.trim();});
+    // rows by y
+    items.sort(function(a,b){return a.y-b.y||a.x-b.x;});
+    var rows=[],cur=null;
+    items.forEach(function(it){if(cur&&Math.abs(it.y-cur.y)<=Math.max(4,it.fh*0.6)){cur.items.push(it);}else{cur={y:it.y,items:[it]};rows.push(cur);}});
+    // choose best product row among rows containing the price
+    var best=null,bestSc=-1;
+    rows.forEach(function(r){
+      var hasPrice=r.items.some(function(it){return priceEq(it.s);});
+      if(!hasPrice)return;
+      var txt=r.items.map(function(it){return it.s;}).join(' ');
+      var sc=jac(_words(txt));
+      if(sc>bestSc){bestSc=sc;best=r;}
+    });
+    if(best){
+      foundAny=true;
+      var minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+      best.items.forEach(function(it){minx=Math.min(minx,it.x);maxx=Math.max(maxx,it.x+it.w);miny=Math.min(miny,it.y-it.fh);maxy=Math.max(maxy,it.y);});
+      var rh=document.createElement('div');rh.className='rowhl';rh.style.left='0px';rh.style.top=(miny-2)+'px';rh.style.width=vp.width+'px';rh.style.height=((maxy-miny)+4)+'px';ov.appendChild(rh);
+      best.items.forEach(function(it){if(priceEq(it.s)){var d=document.createElement('div');d.className='hl price';d.style.left=(it.x-3)+'px';d.style.top=(it.y-it.fh-3)+'px';d.style.width=(it.w+6)+'px';d.style.height=(it.fh+6)+'px';ov.appendChild(d);}});
+      if(pn===1||!window._scrolled){setTimeout(function(){rh.scrollIntoView({block:'center',behavior:'smooth'});},300);window._scrolled=true;}
     }
-  }catch(e){
-    // fallback: iframe
-    box.innerHTML='<iframe src="'+du+'" style="width:100%;height:100%;border:0;background:#fff"></iframe>';
-    var ifr=box.querySelector('iframe');if(ifr){ifr.style.minHeight='80vh';}
+  }
+  if(foundAny)stat('');
+  else stat('<div class="warn">Bolla aperta. Il prezzo <b>'+(isNaN(PN)?'':('€ '+PN.toFixed(2).replace('.',','))) +'</b> non l\'ho trovato in automatico su questa bolla — controllalo a mano qui sotto.</div>');
+}
+
+async function go(){
+  if(!ID){stat('Manca l\'ID della bolla.');return;}
+  var dv=await sb("kitchen_meta?k=eq."+encodeURIComponent(ID)+"&select=v");
+  var v=(dv&&dv[0]&&dv[0].v)||null;
+  if(!v||!v.img){stat('Bolla non trovata.');return;}
+  var img=v.img;
+  if(/^data:application\/pdf/i.test(img)||/^JVBER/.test(img.replace(/^data:[^,]*,/,''))){
+    var b64=img.indexOf(',')>=0?img.split(',')[1]:img;
+    try{await renderPdf(b64);}catch(e){stat('<div class="warn">Non riesco a disegnare il PDF. Errore: '+esc(e.message||e)+'</div>');}
+  }else{
+    document.getElementById('pages').innerHTML='<img class="full" src="'+img+'">';
+    stat('<div class="warn">Questa bolla è un\'immagine, non un PDF: non posso evidenziare in automatico. Cerca a occhio <b>'+esc(Q)+'</b> = <b>'+(isNaN(PN)?'':('€ '+PN.toFixed(2).replace('.',',')))+'</b>.</div>');
   }
 }
-async function load(){
-  var id=q('id');var box=document.getElementById('scroll');
-  if(!id){box.innerHTML='<div class="msg">Nessun documento indicato.</div>';return;}
-  try{
-    var j=null;
-    for(var att=0;att<4;att++){
-      try{var res=await fetch(SB+'/rest/v1/kitchen_meta?k=eq.'+encodeURIComponent(id)+'&select=v',{headers:{apikey:KEY},cache:'no-store'});if(res.ok){var arr=await res.json();if(Array.isArray(arr)){j=arr;break;}}}catch(e){}
-      box.innerHTML='<div class="msg">Carico il documento… (tentativo '+(att+2)+')</div>';
-      await new Promise(function(r){setTimeout(r,500*(att+1));});
-    }
-    if(!j){box.innerHTML='<div class="msg">Il server non risponde.<br><br><a href="#" onclick="location.reload();return false;" style="color:var(--wine);font-weight:700">↻ Riprova</a></div>';return;}
-    var v=j&&j[0]&&j[0].v;
-    if(!v){box.innerHTML='<div class="msg">Documento non trovato.</div>';return;}
-    document.getElementById('forn').textContent=v.forn||'Documento';
-    document.getElementById('sub').textContent=(v.cat?v.cat+' · ':'')+(v.data?fmtD(v.data):'');
-    if(v.importo){var e=document.getElementById('imp');e.textContent='€ '+fmt(v.importo);e.style.display='block';}
-    var du=v.img||v.data||'';
-    var isPdf=/pdf/i.test(v.imgtype||'')||/^data:application\/pdf/i.test(du);
-    if(!du){box.innerHTML='<div class="msg">Immagine non disponibile.</div>';return;}
-    if(isPdf){await renderPdf(du);}
-    else{box.innerHTML='<img src="'+du+'" alt="documento">';}
-  }catch(e){box.innerHTML='<div class="msg">Errore nel caricare il documento.</div>';}
-}
-load();
-window.addEventListener('resize',function(){clearTimeout(window._rz);window._rz=setTimeout(function(){var im=document.querySelector('#scroll canvas');if(im)load();},400);});
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+go();
 </script></body></html>
