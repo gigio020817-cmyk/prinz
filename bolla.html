@@ -32,7 +32,11 @@ const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a
 function qp(n){var m=new RegExp('[?&]'+n+'=([^&]*)').exec(location.search);return m?decodeURIComponent(m[1].replace(/\+/g,' ')):'';}
 var ID=qp('id'),Q=qp('q'),P=qp('p');
 var PN=parseFloat(String(P).replace(',','.'));
+var PLAIN=(!Q && isNaN(PN));          // nessun prezzo da cercare = modo "apri documento"
+var EMBED=/[?&]embed/i.test(location.search);
 function stat(s){document.getElementById('stat').innerHTML=s;}
+if(EMBED){var _b=document.getElementById('back');if(_b)_b.style.display='none';}
+if(PLAIN){var _bar=document.getElementById('bar');if(_bar)_bar.style.display='none';stat('Apro il documento…');}
 function _norm(s){return String(s||'').toLowerCase().replace(/[àáâä]/g,'a').replace(/[èéê]/g,'e').replace(/[ìí]/g,'i').replace(/[òóô]/g,'o').replace(/[ùú]/g,'u').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
 function _words(s){return _norm(s).split(' ').filter(function(w){return w.length>=3&&!/^\d+$/.test(w);});}
 var QW=_words(Q);
@@ -63,6 +67,7 @@ async function renderPdf(b64){
     var ov=document.createElement('div');ov.className='ov';pgd.appendChild(ov);
     wrap.appendChild(pgd);
     await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    if(PLAIN)continue;   // solo apertura documento, niente evidenziatore
     // text items
     var tc=await page.getTextContent();
     var items=tc.items.map(function(it){var tx=pdfjsLib.Util.transform(vp.transform,it.transform);var fh=Math.hypot(tx[2],tx[3]);return {s:it.str,x:tx[4],y:tx[5],fh:fh,w:(it.width||0)*scale};}).filter(function(it){return it.s&&it.s.trim();});
@@ -88,7 +93,7 @@ async function renderPdf(b64){
       if(pn===1||!window._scrolled){setTimeout(function(){rh.scrollIntoView({block:'center',behavior:'smooth'});},300);window._scrolled=true;}
     }
   }
-  if(foundAny)stat('');
+  if(PLAIN||foundAny)stat('');
   else stat('<div class="warn">Bolla aperta. Il prezzo <b>'+(isNaN(PN)?'':('€ '+PN.toFixed(2).replace('.',','))) +'</b> non l\'ho trovato in automatico su questa bolla — controllalo a mano qui sotto.</div>');
 }
 
@@ -103,7 +108,8 @@ async function go(){
     try{await renderPdf(b64);}catch(e){stat('<div class="warn">Non riesco a disegnare il PDF. Errore: '+esc(e.message||e)+'</div>');}
   }else{
     document.getElementById('pages').innerHTML='<img class="full" src="'+img+'">';
-    stat('<div class="warn">Questa bolla è un\'immagine, non un PDF: non posso evidenziare in automatico. Cerca a occhio <b>'+esc(Q)+'</b> = <b>'+(isNaN(PN)?'':('€ '+PN.toFixed(2).replace('.',',')))+'</b>.</div>');
+    if(PLAIN)stat('');
+    else stat('<div class="warn">Questa bolla è un\'immagine, non un PDF: non posso evidenziare in automatico. Cerca a occhio <b>'+esc(Q)+'</b> = <b>'+(isNaN(PN)?'':('€ '+PN.toFixed(2).replace('.',',')))+'</b>.</div>');
   }
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
