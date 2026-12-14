@@ -57,9 +57,9 @@ html.emb header{display:none}
   <div id="daconf"></div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 09:30</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 10:25</div>
 <script>
-var APP_VER='14/12 09:30';
+var APP_VER='14/12 10:25';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 async function sb(p){
@@ -282,8 +282,8 @@ async function runUpdate(silent){
         lines.forEach(function(l){
           var mm=_matchL(Lnorm,l.d);
           if(!mm.e||mm.sc<0.6){var code='x'+it.ts+'_'+nNew;L[code]={d:_clean(l.d),u:l.u,hist:[{p:l.price,at:it.data,src:it.k}]};Lnorm.push({c:code,w:_words(l.d),sg:_sig(l.d),u:l.u,last:l.price});srcSeen[it.k+'|'+code]=1;nNew++;return;}
-          var e=mm.e,last=e.last,uBoth=e.u&&l.u,unitBad=uBoth&&e.u!==l.u,bandBad=(last!=null)&&(l.price/last<0.4||l.price/last>2.5);
-          if(unitBad||bandBad){QUEUE.push({forn:S.forn,code:e.c,prodListino:L[e.c].d,prodBolla:l.d,da:last,a:l.price,at:it.data,src:it.k,motivo:bandBad?'prezzo fuori range':'unità diversa'});nDub++;return;}
+          var e=mm.e,last=e.last;var _r=(last!=null&&last>0)?(l.price/last):1;var _same=(last!=null)&&Math.abs(_r-1)<0.03;var bandBad=(last!=null)&&!_same&&(_r<0.4||_r>2.5);
+          if(bandBad){var _qk=S.forn+'|'+e.c;var _ex=-1;for(var _q=0;_q<QUEUE.length;_q++){if((QUEUE[_q].forn+'|'+QUEUE[_q].code)===_qk){_ex=_q;break;}}var _item={forn:S.forn,code:e.c,prodListino:L[e.c].d,prodBolla:l.d,da:last,a:l.price,at:it.data,src:it.k,motivo:'prezzo fuori range'};if(_ex>=0){QUEUE[_ex]=_item;}else{QUEUE.push(_item);nDub++;}return;}
           if(srcSeen[it.k+'|'+e.c])return;
           L[e.c].hist=L[e.c].hist||[];L[e.c].hist.push({p:l.price,at:it.data,src:it.k});srcSeen[it.k+'|'+e.c]=1;e.last=l.price;nSic++;
         });
@@ -312,7 +312,8 @@ function renderDaconf(){
   var h='<div class="alert" style="background:#fff8e6;border-color:#e6c200;border-left-color:#c9a227"><div class="ahead" style="color:#8a6d00">🕵️ Prezzi da confermare ('+q.length+')</div><div class="anote" style="margin:0 0 8px">Letti dalle bolle ma incerti (prodotto nuovo, unità diversa o salto grosso). '+(VIEWONLY?'Li conferma lo chef.':'Conferma ✓ solo quelli giusti, scarta ✗ gli sbagliati.')+'</div>';
   q.forEach(function(a,i){
     var btns=VIEWONLY?'':'<button class="okb" onclick="confDaconf('+i+')">✓</button><button class="okb" style="background:#fdecea;color:#c0392b;border-color:#f1c4bb" onclick="rejDaconf('+i+')">✗</button>';
-    h+='<div class="arow"><span class="an">'+esc(a.prodBolla)+'<br><small style="color:var(--muted)">→ '+esc(a.prodListino||'nuovo')+' · '+esc(a.motivo||'')+'</small></span><span class="av">'+(a.da!=null?('€'+fmt(a.da)+' → '):'')+'<b>€'+fmt(a.a)+'</b></span>'+btns+'</div>';
+    var lk=a.src?' · <a class="blk" href="bolla.html?id='+encodeURIComponent(a.src)+'">🔗 bolla</a>':'';
+    h+='<div class="arow"><span class="an">'+esc(a.prodBolla)+'<br><small style="color:var(--muted)">→ '+esc(a.prodListino||'nuovo')+' · '+esc(a.motivo||'')+lk+'</small></span><span class="av">'+(a.da!=null?('€'+fmt(a.da)+' → '):'')+'<b>€'+fmt(a.a)+'</b></span>'+btns+'</div>';
   });
   h+='</div>';box.innerHTML=h;
 }
