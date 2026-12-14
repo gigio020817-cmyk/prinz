@@ -57,9 +57,9 @@ html.emb header{display:none}
   <div id="daconf"></div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 10:45</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 11:05</div>
 <script>
-var APP_VER='14/12 10:45';
+var APP_VER='14/12 11:05';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 async function sb(p){
@@ -277,7 +277,7 @@ async function runUpdate(silent){
         var dv=await sb("kitchen_meta?k=eq."+encodeURIComponent(it.k)+"&select=v");var v=(dv&&dv[0]&&dv[0].v)||{};
         var txt='';try{txt=await _pdfText((v.img||'').split(',')[1]||'');}catch(e){}
         var lines=S.parse(txt);var imp=parseFloat((v.importo||'0').replace(',','.'))||0,sum=0;lines.forEach(function(l){sum+=l.price*l.qty;});
-        if(!lines.length||(!S.skipSum&&imp>0&&Math.abs(sum-imp)/imp>0.2)||(S.skipSum&&imp>0&&sum>imp*1.1)){nSalt++;continue;}
+        if(!lines.length||(!S.skipSum&&imp>0&&Math.abs(sum-imp)/imp>0.2)||(S.skipSum&&imp>0&&sum>imp*1.1)){nSalt++;READ[it.k]=it.data;continue;}
         nDoc++;
         lines.forEach(function(l){
           var mm=_matchL(Lnorm,l.d);
