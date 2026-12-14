@@ -57,9 +57,9 @@ html.emb header{display:none}
   <div id="daconf"></div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 14:15</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 16:45</div>
 <script>
-var APP_VER='14/12 14:15';
+var APP_VER='14/12 16:45';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 async function sb(p){
@@ -194,10 +194,11 @@ function alertsHtml(){
   var fornOrd=Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length;});
   var h='<div class="alert"><div class="ahead" style="cursor:pointer" onclick="apFold(\'rincari\')">⚠️ Rincari da chiedere ai fornitori ('+shown+') <span style="float:right">'+_cv('rincari')+'</span></div>';
   if(window.FOLD.rincari)return h+'</div>';
-  h+='<div class="anote" style="margin:0 0 8px">Divisi per fornitore: fai uno screenshot del blocco e invialo al fornitore per chiedere spiegazioni. 🥬 = ortofrutta (di solito stagionale). Premi <b style="color:#1e7a46">✓ OK</b> quando l\'hai controllato: sparisce da qui.</div>';
+  h+='<div class="anote" style="margin:0 0 8px">Divisi per fornitore. Premi <b style="color:#128c7e">📩 chiedi</b> per aprire WhatsApp col messaggio già pronto. 🥬 = ortofrutta (di solito stagionale). Premi <b style="color:#1e7a46">✓ OK</b> quando l\'hai controllato: sparisce da qui.</div>';
   fornOrd.forEach(function(fn){
     var arr=groups[fn].slice().sort(function(a,b){return ALERTS[b].chg-ALERTS[a].chg;});
-    h+='<div class="agrp"><div class="agh">'+esc(fn)+' <span>'+arr.length+'</span></div>'+
+    var wab=VIEWONLY?'':' <button onclick="waRincari(\''+encodeURIComponent(fn)+'\')" style="float:right;background:#25d366;color:#fff;border:none;border-radius:12px;font-size:11.5px;font-weight:700;padding:3px 10px;cursor:pointer">📩 chiedi</button>';
+    h+='<div class="agrp"><div class="agh">'+esc(fn)+' <span>'+arr.length+'</span>'+wab+'</div>'+
       arr.map(function(idx){var a=ALERTS[idx];
         var lk=a.src?' <a class="blk" href="bolla.html?id='+encodeURIComponent(a.src)+'&q='+encodeURIComponent(a.d)+'&p='+encodeURIComponent(a.to)+'" title="Apri la bolla">🔗 bolla</a>':'';
         var btn=a.ackd
@@ -209,6 +210,14 @@ function alertsHtml(){
   });
   h+='<div class="anote">Soglia: +8% su secco e carne · +30% sull\'ortofrutta (oscilla con la stagione). Controlla sempre che non sia un errore di lettura o una fine-offerta.</div>'+toggle+'</div>';
   return h;
+}
+function waRincari(efn){
+  var fn=decodeURIComponent(efn);
+  var items=ALERTS.filter(function(a){return a.forn===fn && !a.ackd;}).sort(function(a,b){return b.chg-a.chg;});
+  if(!items.length){alert('Nessun rincaro da segnalare per '+fn+' (sono già tutti controllati).');return;}
+  var lines=items.map(function(a){return '• '+a.d+': da € '+fmt(a.from)+' a € '+fmt(a.to)+' (+'+a.chg.toFixed(0)+'%)';}).join('\n');
+  var msg='Buongiorno,\nsono Luigi della cucina dell\'Hotel Prinz Rudolf di Merano.\n\nControllando le ultime bolle ho notato alcuni aumenti di prezzo rispetto a prima:\n\n'+lines+'\n\nPotete gentilmente farmi sapere il motivo di questi rincari? Grazie mille.';
+  window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(msg),'_blank');
 }
 function ackR(i){var a=ALERTS[i];if(!a)return;ACK[a.key]={at:new Date().toISOString().slice(0,10),from:a.from,to:a.to};saveAck();render();}
 function unackR(i){var a=ALERTS[i];if(!a)return;delete ACK[a.key];saveAck();render();}
@@ -289,7 +298,7 @@ async function runUpdate(silent){
     var pr=await sb("kitchen_meta?k=eq.prezzi_letti&select=v");var READ=(pr&&pr[0]&&pr[0].v)||{};
     var qd=await sb("kitchen_meta?k=eq.prezzi_daconf&select=v");var QUEUE=(qd&&qd[0]&&qd[0].v&&qd[0].v.items)||[];
     var mi=await sb("kitchen_meta?k=eq.maracqidx&select=v");var docs=(mi&&mi[0]&&mi[0].v&&(mi[0].v.items||mi[0].v))||[];
-    var nSic=0,nNew=0,nDub=0,nDoc=0,nSalt=0,_proc=0,_more=false;
+    var nSic=0,nNew=0,nDub=0,nDoc=0,nSkip=0,nAnom=0,_proc=0,_more=false;
     for(var si=0;si<_SUP.length;si++){var S=_SUP[si];
       var lr=await sb("kitchen_meta?k=eq."+encodeURIComponent(S.lk)+"&select=v");var lis=(lr&&lr[0]&&lr[0].v)||{forn:S.forn,items:{}};var L=lis.items||{};
       var Lnorm=_buildLnorm(L);var srcSeen={};Object.keys(L).forEach(function(c){(L[c].hist||[]).forEach(function(h){if(h.src)srcSeen[h.src+'|'+c]=1;});});
@@ -298,7 +307,8 @@ async function runUpdate(silent){
         var dv=await sb("kitchen_meta?k=eq."+encodeURIComponent(it.k)+"&select=v");var v=(dv&&dv[0]&&dv[0].v)||{};
         var rows=[];try{rows=await _pdfRows((v.img||'').split(',')[1]||'');}catch(e){}
         var lines=S.parse(rows);var imp=parseFloat((v.importo||'0').replace(',','.'))||0,sum=0;lines.forEach(function(l){sum+=l.price*l.qty;});
-        if(!lines.length||(!S.skipSum&&imp>0&&Math.abs(sum-imp)/imp>0.2)||(S.skipSum&&imp>0&&sum>imp*1.1)){nSalt++;READ[it.k]=it.data;continue;}
+        var _sumBad=(!S.skipSum&&imp>0&&Math.abs(sum-imp)/imp>0.2)||(S.skipSum&&imp>0&&sum>imp*1.1);
+        if(!lines.length||_sumBad){READ[it.k]=it.data;if(lines.length&&_sumBad){nAnom++;}else{nSkip++;}continue;}
         nDoc++;
         lines.forEach(function(l){
           var mm=_matchL(Lnorm,l.d);
@@ -315,7 +325,7 @@ async function runUpdate(silent){
     }
     await _sbPut('prezzi_letti',READ);await _sbPut('prezzi_daconf',{items:QUEUE,at:Date.now()});await _sbPut('prezzi_autots',{at:Date.now()});
     DACONF=QUEUE;
-    if(!silent)alert('Lette '+nDoc+' bolle nuove\n'+nSic+' prezzi aggiornati\n'+nNew+' prodotti nuovi\n'+nDub+' da confermare'+(nSalt?('\n'+nSalt+' documenti saltati (anomali)'):'')+(_more?'\n\n⚠️ Restano altre bolle: premi di nuovo 🔄 Aggiorna.':''));
+    if(!silent)alert('Lette '+nDoc+' bolle nuove\n'+nSic+' prezzi aggiornati\n'+nNew+' prodotti nuovi\n'+nDub+' da confermare'+(nSkip?('\n'+nSkip+' saltate (foto o fattura, non leggibili — normale)'):'')+(nAnom?('\n⚠️ '+nAnom+' da controllare (somma non torna)'):'')+(_more?'\n\n⚠️ Restano altre bolle: premi di nuovo 🔄 Aggiorna.':''));
     DATA=[];META={prod:0,punti:0,minD:'9999',maxD:'0'};HEALTH={byForn:{},lastDate:'',lastForn:'',month:0};await load();
   }catch(e){if(!silent)alert('Errore lettura bolle: '+e);}
   if(btn){btn.disabled=false;btn.textContent='🔄 Aggiorna prezzi';}
