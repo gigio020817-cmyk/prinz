@@ -1,0 +1,162 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestione Ristorante · DEMO</title>
+<style>
+:root{--d:#14433b;--d2:#0f332d;--oro:#e0b64a;--ink:#1c2420;--mut:#7c8a84;--line:#e7ece9;--bg:#f3f6f4;--ok:#1e7a46;--wa:#25d366;--red:#c0392b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:30px}
+.top{background:linear-gradient(160deg,var(--d),var(--d2));color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+.top .back{border:none;background:rgba(255,255,255,.14);color:#fff;width:34px;height:34px;border-radius:9px;font-size:18px;cursor:pointer;display:none}
+.top.sub .back{display:block}
+.top .logo{width:34px;height:34px;border-radius:9px;border:2px solid var(--oro);color:var(--oro);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.top h1{margin:0;font-size:16.5px;font-weight:800;flex:1}
+.top .demo{font-size:9.5px;font-weight:800;background:var(--oro);color:#4a3b06;border-radius:6px;padding:2px 6px}
+.wrap{max-width:720px;margin:0 auto;padding:14px}
+.hello{font-size:13px;color:var(--mut);margin:2px 2px 12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px 13px;cursor:pointer;position:relative;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.tile .ic{font-size:26px}
+.tile .nm{font-size:14.5px;font-weight:800;margin-top:8px}
+.tile .de{font-size:11.5px;color:var(--mut);margin-top:2px;line-height:1.3}
+.tile.soon{opacity:.72}
+.tile .tag{position:absolute;top:10px;right:10px;font-size:9px;font-weight:800;border-radius:6px;padding:2px 6px}
+.tile .tag.on{background:#e6f4ec;color:var(--ok)}
+.tile .tag.s{background:#f0efe8;color:#9a8a3a}
+.sec{display:none}.sec.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:9px}
+.h2{font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--oro);margin:14px 2px 7px}
+.row{display:flex;align-items:center;gap:10px}
+.chip{display:inline-block;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;color:#555;cursor:pointer;margin:0 6px 8px 0}
+.chip.on{background:var(--d);color:#fff;border-color:var(--d)}
+.pn{flex:1;min-width:0}.pn .nm{font-size:14px;font-weight:600}.pn .pr{font-size:12.5px;color:var(--ok);font-weight:800;margin-top:1px}.pn .pr .u{color:var(--mut);font-weight:600}
+.stp{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stp button{border:none;background:#f3f6f4;width:32px;height:34px;font-size:18px;cursor:pointer;color:var(--d)}
+.stp input{width:38px;border:none;text-align:center;font-size:15px;font-weight:700}
+.barbtn{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:12px;margin:14px -14px 0}
+.tot{flex:1}.tot .l{font-size:11px;color:var(--mut);font-weight:700}.tot .v{font-size:19px;font-weight:800;color:var(--d)}
+.send{background:var(--wa);color:#fff;border:none;border-radius:11px;padding:11px 15px;font-size:14px;font-weight:800;cursor:pointer}
+.task{display:flex;align-items:center;gap:11px;padding:9px 2px;border-bottom:1px solid #f1f4f2;font-size:14px}
+.task:last-child{border-bottom:none}
+.ck{width:24px;height:24px;border-radius:7px;border:2px solid #cfd8d4;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;color:#fff}
+.ck.on{background:var(--ok);border-color:var(--ok)}
+.task.done .lbl{text-decoration:line-through;color:#aeb6b2}
+.prog{height:7px;border-radius:7px;background:#eef2f0;overflow:hidden;margin:4px 2px 10px}
+.prog i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
+.dish{display:flex;align-items:center;gap:10px;cursor:pointer}
+.dish .ar{color:var(--mut)}
+.badge{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:5px;background:#fbeaea;color:var(--red)}
+.ing{font-size:13.5px;padding:4px 0;border-bottom:1px dashed #eef2f0;display:flex;justify-content:space-between}
+.proc{font-size:13.5px;line-height:1.5;color:#3a443f}
+.clockrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f1f4f2}
+.clockrow:last-child{border-bottom:none}
+.who{flex:1;font-weight:700;font-size:14.5px}
+.state{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px}
+.state.in{background:#e6f4ec;color:var(--ok)}.state.out{background:#f0efe8;color:#9a8a3a}
+.hrs{font-size:12.5px;color:var(--mut);min-width:54px;text-align:right}
+.tbtn{border:none;border-radius:9px;padding:9px 13px;font-size:13px;font-weight:800;cursor:pointer}
+.tin{background:var(--ok);color:#fff}.tout{background:#eef0ee;color:#444}
+.note{font-size:12px;color:var(--mut);background:#fff;border:1px dashed var(--oro);border-radius:12px;padding:10px 12px;margin-top:14px;line-height:1.5}
+#ov{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:40}
+#ov.on{display:flex}.sheet{background:#fff;border-radius:16px;max-width:430px;width:100%;max-height:86vh;overflow:auto;padding:16px}
+.sheet pre{white-space:pre-wrap;font:inherit;font-size:13px;background:var(--bg);border-radius:10px;padding:10px}
+.xbtn{width:100%;border:none;background:var(--d);color:#fff;border-radius:10px;padding:11px;font-weight:800;font-size:15px;cursor:pointer;margin-top:6px}
+</style></head><body>
+<div class="top" id="top"><button class="back" onclick="go('home')">‹</button><div class="logo" id="logo">GR</div><h1 id="title">Gestione Ristorante</h1><span class="demo">DEMO</span></div>
+<div class="wrap">
+  <!-- HOME -->
+  <div class="sec on" id="home">
+    <div class="hello">Buongiorno 👋 — tutto il ristorante in una app. Tocca un riquadro.</div>
+    <div class="tiles">
+      <div class="tile" onclick="go('ord')"><div><div class="ic">📦</div><div class="nm">Ordini & Prezzi</div><div class="de">Ordina ai fornitori, totale e prezzi dalle bolle</div></div><span class="tag on">ATTIVO</span></div>
+      <div class="tile" onclick="go('mans')"><div><div class="ic">🧽</div><div class="nm">Mansioni & Pulizie</div><div class="de">Chi fa cosa e cosa pulire, per turno</div></div><span class="tag on">ATTIVO</span></div>
+      <div class="tile" onclick="go('ric')"><div><div class="ic">📖</div><div class="nm">Ricette & Linea</div><div class="de">Schede piatto: dosi, procedura, allergeni</div></div><span class="tag on">ATTIVO</span></div>
+      <div class="tile" onclick="go('ore')"><div><div class="ic">⏱️</div><div class="nm">Timbrature & Ore</div><div class="de">Entrata/uscita e ore del personale</div></div><span class="tag on">ATTIVO</span></div>
+      <div class="tile soon" onclick="alert('Nel prodotto finito: calendario settimana, riposi e coperture.')"><div><div class="ic">📅</div><div class="nm">Turni & Riposi</div><div class="de">Calendario settimana del personale</div></div><span class="tag s">PRESTO</span></div>
+      <div class="tile soon" onclick="alert('Nel prodotto finito: giacenze, scadenze e sotto-scorta.')"><div><div class="ic">🏷️</div><div class="nm">Magazzino</div><div class="de">Giacenze e scadenze</div></div><span class="tag s">PRESTO</span></div>
+      <div class="tile soon" onclick="alert('Nel prodotto finito: incassi, coperti, food cost, sintesi del giorno.')"><div><div class="ic">📊</div><div class="nm">Dashboard</div><div class="de">Numeri del giorno a colpo d'occhio</div></div><span class="tag s">PRESTO</span></div>
+      <div class="tile soon" onclick="alert('Nel prodotto finito: temperature celle e HACCP.')"><div><div class="ic">🌡️</div><div class="nm">HACCP & Temp.</div><div class="de">Controlli e registri</div></div><span class="tag s">PRESTO</span></div>
+    </div>
+    <div class="note">⚙️ <b>Come lo gestisce il ristorante:</b> prodotti, prezzi, ricette e personale li caricano loro una volta e poi aggiornano da soli. Tu consegni l'app finita con le istruzioni.</div>
+  </div>
+
+  <!-- ORDINI -->
+  <div class="sec" id="ord">
+    <div id="catchips"></div>
+    <div id="ordlist"></div>
+    <div class="barbtn"><div class="tot"><div class="l">Totale ordine stimato</div><div class="v" id="otot">€ 0,00</div></div><button class="send" onclick="inviaOrd()">Invia ordine</button></div>
+  </div>
+
+  <!-- MANSIONI -->
+  <div class="sec" id="mans">
+    <div id="mchips"></div>
+    <div class="prog"><i id="mprog"></i></div>
+    <div class="card" id="mlist"></div>
+    <div class="note">Spunti quello che hai fatto; a fine turno vedi subito cosa manca. Niente più "pensavo l'avessi fatto tu".</div>
+  </div>
+
+  <!-- RICETTE -->
+  <div class="sec" id="ric"><div id="riclist"></div></div>
+
+  <!-- ORE -->
+  <div class="sec" id="ore">
+    <div class="card" id="orelist"></div>
+    <div class="row" style="justify-content:space-between;margin:4px 4px"><span style="color:var(--mut);font-size:13px">Ore totali oggi</span><b id="oretot" style="color:var(--d);font-size:17px">0:00</b></div>
+    <div class="note">Entrata/uscita con un tocco. A fine mese le ore sono già contate — controllo vero sul costo del lavoro.</div>
+  </div>
+</div>
+<div id="ov" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet" id="sheet"></div></div>
+<script>
+function go(v){document.querySelectorAll('.sec').forEach(function(s){s.classList.toggle('on',s.id===v);});
+ var t=document.getElementById('top');t.classList.toggle('sub',v!=='home');
+ var T={home:'Gestione Ristorante',ord:'Ordini & Prezzi',mans:'Mansioni & Pulizie',ric:'Ricette & Linea',ore:'Timbrature & Ore'};
+ document.getElementById('title').textContent=T[v]||'Gestione Ristorante';window.scrollTo(0,0);}
+
+/* ---- ORDINI ---- */
+var SUP={ "Fornitore ortofrutta":[["Pomodori Ramato 5kg","KG",2.75],["Insalata Iceberg 6kg","KG",1.69],["Zucchine 7kg","KG",1.88],["Limoni 6kg","KG",2.68],["Patate 10kg","KG",0.99],["Fragole 8x250g","KG",9.95]],
+ "Fornitore secco":[["Farina Manitoba 1kg","CT",18.34],["Penne 5kg","CT",32.23],["Olio EVO 5lt","CT",63.05],["Pelati S.Marzano 3kg","PZ",8.57],["Riso Carnaroli 5kg","SAC",19.87],["Zucchero 1kg CT10","CT",9.91]] };
+var CURS=Object.keys(SUP)[0], OQ={};
+function renderCatchips(){document.getElementById('catchips').innerHTML=Object.keys(SUP).map(function(s){return '<span class="chip'+(s===CURS?' on':'')+'" onclick="selSup(\''+s+'\')">'+s+'</span>';}).join('');}
+function selSup(s){CURS=s;OQ={};renderCatchips();renderOrd();}
+function renderOrd(){var h='';SUP[CURS].forEach(function(p,i){var q=OQ[i]||'';h+='<div class="card row"><div class="pn"><div class="nm">'+p[0]+'</div><div class="pr">€ '+p[2].toFixed(2).replace(".",",")+' <span class="u">/'+p[1]+'</span></div></div><div class="stp"><button onclick="ostep('+i+',-1)">−</button><input id="o'+i+'" value="'+q+'" inputmode="decimal" oninput="oset('+i+',this.value)"><button onclick="ostep('+i+',1)">+</button></div></div>';});document.getElementById('ordlist').innerHTML=h;otot();}
+function oset(i,v){v=(''+v).replace(",",".");if(v==='')delete OQ[i];else OQ[i]=parseFloat(v)||0;otot();}
+function ostep(i,d){var v=(OQ[i]||0)+d;if(v<0)v=0;OQ[i]=v;var e=document.getElementById('o'+i);if(e)e.value=v||'';otot();}
+function otot(){var t=0;Object.keys(OQ).forEach(function(i){t+=(OQ[i]||0)*SUP[CURS][i][2];});document.getElementById('otot').textContent='€ '+t.toFixed(2).replace(".",",");}
+function inviaOrd(){var L=[],t=0;Object.keys(OQ).forEach(function(i){var q=OQ[i];if(!q)return;t+=q*SUP[CURS][i][2];L.push('• '+SUP[CURS][i][0]+' — '+q+' '+SUP[CURS][i][1]);});
+ sheet(L.length?('<h3>📱 Ordine per '+CURS+'</h3><pre>Buongiorno, ordine:\n\n'+L.join('\n')+'\n\nTotale stimato: € '+t.toFixed(2).replace(".",",")+'</pre>'):'<h3>Ordine vuoto</h3><p style="color:#777">Aggiungi qualche prodotto.</p>');}
+
+/* ---- MANSIONI ---- */
+var MANS={ "Cucina":["Mise en place della partita","Controllo scadenze e FIFO in cella","Produzione del giorno","Pulizia piano e attrezzature","Spegnimento e chiusura cella"],
+ "Sala":["Mise en place tavoli","Rifornimento mise en place","Pulizia e riordino fine servizio","Svuotare e pulire macchina caffè"],
+ "Pulizie fine giornata":["Lavaggio pavimenti cucina","Pulizia friggitrice","Svuotare cestini e differenziata","Sanificazione piani e maniglie","Controllo chiusure gas e luci"] };
+var CURM=Object.keys(MANS)[0], MDONE={};
+function renderMchips(){document.getElementById('mchips').innerHTML=Object.keys(MANS).map(function(s){return '<span class="chip'+(s===CURM?' on':'')+'" onclick="selM(\''+s+'\')">'+s+'</span>';}).join('');}
+function selM(s){CURM=s;renderMans();}
+function mkey(s,i){return s+'|'+i;}
+function renderMchipsSel(){renderMchips();}
+function renderMans(){renderMchips();var arr=MANS[CURM];var h='';arr.forEach(function(t,i){var on=MDONE[mkey(CURM,i)];h+='<div class="task'+(on?' done':'')+'"><div class="ck'+(on?' on':'')+'" onclick="tog('+i+')">'+(on?'✓':'')+'</div><div class="lbl">'+t+'</div></div>';});document.getElementById('mlist').innerHTML=h;
+ var done=arr.filter(function(t,i){return MDONE[mkey(CURM,i)];}).length;document.getElementById('mprog').style.width=Math.round(done/arr.length*100)+'%';}
+function tog(i){var k=mkey(CURM,i);MDONE[k]=!MDONE[k];renderMans();}
+
+/* ---- RICETTE ---- */
+var RIC=[
+ {n:"Tagliatelle al ragù",all:["Glutine","Uova","Sedano"],ing:[["Tagliatelle fresche","120 g"],["Ragù di manzo","90 g"],["Parmigiano","15 g"],["Burro","10 g"]],proc:"Cuoci le tagliatelle 3 min. Scalda il ragù. Manteca con burro e parmigiano fuori dal fuoco. Impiatta a nido, finitura di parmigiano."},
+ {n:"Risotto ai funghi",all:["Latte"],ing:[["Riso Carnaroli","80 g"],["Funghi trifolati","60 g"],["Brodo vegetale","q.b."],["Burro + Parmigiano","15+15 g"]],proc:"Tosta il riso, bagna col brodo. A metà aggiungi i funghi. All'onda manteca con burro e parmigiano. Riposo 1 min, impiatta battendo il piatto."},
+ {n:"Tiramisù",all:["Glutine","Uova","Latte"],ing:[["Savoiardi","3 pz"],["Crema mascarpone","100 g"],["Caffè","50 ml"],["Cacao","q.b."]],proc:"Inzuppa i savoiardi nel caffè. Alterna due strati con la crema. Riposo in frigo 4 h. Spolvera di cacao al momento dell'erogazione."}
+];
+function renderRic(){var h='';RIC.forEach(function(r,i){h+='<div class="card dish" onclick="openRic('+i+')"><div style="flex:1"><b>'+r.n+'</b>'+r.all.map(function(a){return '<span class="badge">'+a+'</span>';}).join('')+'</div><div class="ar">›</div></div>';});document.getElementById('riclist').innerHTML=h;}
+function openRic(i){var r=RIC[i];var h='<h3>'+r.n+'</h3><div style="margin:2px 0 8px">'+r.all.map(function(a){return '<span class="badge">'+a+'</span>';}).join('')+'</div>';
+ h+='<div style="font-size:11px;font-weight:800;color:var(--oro);letter-spacing:.4px">INGREDIENTI (a porzione)</div>';r.ing.forEach(function(x){h+='<div class="ing"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>';});
+ h+='<div style="font-size:11px;font-weight:800;color:var(--oro);letter-spacing:.4px;margin-top:10px">PROCEDIMENTO & EROGAZIONE</div><div class="proc">'+r.proc+'</div>';
+ h+='<button class="xbtn" onclick="document.getElementById(\'ov\').classList.remove(\'on\')">Chiudi</button>';sheet(h,true);}
+
+/* ---- ORE ---- */
+var STAFF=[{n:"Marco (cuoco)",in:false,min:0,t0:0},{n:"Anita (sala)",in:false,min:0,t0:0},{n:"Giovanni (lavapiatti)",in:false,min:0,t0:0}];
+function fmtH(m){var h=Math.floor(m/60),mm=Math.round(m%60);return h+":"+('0'+mm).slice(-2);}
+function renderOre(){var h='';STAFF.forEach(function(s,i){var live=s.min+(s.in?((Date.now()-s.t0)/60000):0);h+='<div class="clockrow"><span class="state '+(s.in?'in':'out')+'">'+(s.in?'DENTRO':'FUORI')+'</span><div class="who">'+s.n+'</div><div class="hrs">'+fmtH(live)+'</div><button class="tbtn '+(s.in?'tout':'tin')+'" onclick="clock('+i+')">'+(s.in?'Esci':'Entra')+'</button></div>';});document.getElementById('orelist').innerHTML=h;
+ var tot=0;STAFF.forEach(function(s){tot+=s.min+(s.in?((Date.now()-s.t0)/60000):0);});document.getElementById('oretot').textContent=fmtH(tot);}
+function clock(i){var s=STAFF[i];if(s.in){s.min+=(Date.now()-s.t0)/60000;s.in=false;}else{s.t0=Date.now();s.in=true;}renderOre();}
+setInterval(function(){if(document.getElementById('ore').classList.contains('on'))renderOre();},30000);
+
+function sheet(html){document.getElementById('sheet').innerHTML=html+(/xbtn/.test(html)?'':'<button class="xbtn" onclick="document.getElementById(\'ov\').classList.remove(\'on\')">Chiudi (demo)</button>');document.getElementById('ov').classList.add('on');}
+renderCatchips();renderOrd();renderMans();renderRic();renderOre();
+</script></body></html>

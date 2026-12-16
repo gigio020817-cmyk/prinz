@@ -1,0 +1,93 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IMES · Ordina online (DEMO)</title>
+<style>
+:root{--rosso:#8a1f1f;--rosso-d:#6c1414;--oro:#c9a227;--ink:#1c1c1c;--muted:#8a857c;--line:#ececec;--bg:#f6f4f0;--ok:#1e7a46;--wa:#25d366}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:96px}
+header{background:linear-gradient(160deg,var(--rosso),var(--rosso-d));color:#fff;padding:16px 16px 14px}
+.brandrow{display:flex;align-items:center;gap:10px}
+.logo{width:42px;height:42px;border-radius:11px;border:2px solid var(--oro);color:var(--oro);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:.5px}
+header h1{margin:0;font-size:18px;font-weight:800;letter-spacing:.3px}
+header .sub{font-size:12px;opacity:.9;margin-top:1px}
+.demo{display:inline-block;margin-top:2px;font-size:10px;font-weight:800;background:var(--oro);color:#4a3b06;border-radius:6px;padding:1px 6px;letter-spacing:.5px}
+.search{margin:12px 14px 4px}
+.search input{width:100%;border:none;border-radius:12px;padding:12px 14px;font-size:15px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.cats{display:flex;gap:7px;overflow-x:auto;padding:10px 14px 4px;-webkit-overflow-scrolling:touch}
+.cat{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;color:#555;cursor:pointer;flex:none}
+.cat.on{background:var(--rosso);color:#fff;border-color:var(--rosso)}
+.wrap{padding:6px 12px 20px;max-width:720px;margin:0 auto}
+.grp{font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--oro);margin:16px 4px 6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.thumb{width:46px;height:46px;border-radius:10px;background:#f2efe9;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px}
+.pn{flex:1;min-width:0}
+.pn .nm{font-size:14.5px;font-weight:600;line-height:1.25}
+.pn .pr{font-size:12.5px;color:var(--ok);font-weight:800;margin-top:2px}
+.pn .pr .u{color:var(--muted);font-weight:600}
+.stp{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stp button{border:none;background:#faf8f4;width:34px;height:36px;font-size:19px;cursor:pointer;color:var(--rosso)}
+.stp input{width:40px;border:none;text-align:center;font-size:16px;font-weight:700}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+.tot{flex:1}
+.tot .l{font-size:11px;color:var(--muted);font-weight:700}
+.tot .v{font-size:20px;font-weight:800;color:var(--rosso)}
+.send{background:var(--wa);color:#fff;border:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px}
+.admin{margin:18px 4px 0;font-size:12px;color:var(--muted);background:#fff;border:1px dashed var(--oro);border-radius:12px;padding:10px 12px;line-height:1.5}
+#ov{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+#ov.on{display:flex}
+.sheet{background:#fff;border-radius:16px;max-width:420px;width:100%;max-height:84vh;overflow:auto;padding:16px}
+.sheet h3{margin:0 0 8px}
+.sheet pre{white-space:pre-wrap;font:inherit;font-size:13px;background:#f6f4f0;border-radius:10px;padding:10px;margin:8px 0}
+.sheet .x{width:100%;border:none;background:var(--rosso);color:#fff;border-radius:10px;padding:11px;font-weight:800;font-size:15px;cursor:pointer;margin-top:4px}
+</style></head><body>
+<header>
+  <div class="brandrow"><div class="logo">IM</div><div><h1>IMES · Ordina online</h1><div class="sub">il tuo ordine in 2 minuti, dal telefono</div></div></div>
+  <span class="demo">DEMO · esempio</span>
+</header>
+<div class="search"><input id="q" placeholder="Cerca un prodotto…" oninput="render()" autocomplete="off"></div>
+<div class="cats" id="cats"></div>
+<div class="wrap"><div id="list"></div>
+  <div class="admin">⚙️ <b>Come lo gestisce Imes:</b> una volta al mese esportano il listino dal gestionale e lo caricano qui con un tasto — prezzi aggiornati in automatico. Nessuno deve scrivere i prezzi a mano.</div>
+</div>
+<div class="bar"><div class="tot"><div class="l">Totale ordine stimato</div><div class="v" id="tot">€ 0,00</div></div>
+  <button class="send" onclick="invia()"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 00-8.6 15l-1.4 5 5.1-1.3A10 10 0 1012 2z"/></svg>Invia ordine</button></div>
+<div id="ov" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet" id="sheet"></div></div>
+<script>
+var P=[["Acciughe 720gr vaso vetro o.gir","PZ",16.95],["Aceto balsamico 250ml IGP","CT",5.10],["American Sandwich 825gr CT6","CT",12.21],["Capperi puntina aceto 1,7kg","PZ",10.16],["Carne salada tubo 1/2 SV","KG",19.67],["Ceci in scatola 2,5kg CT6","CT",28.03],["Fagioli borlotti 2,5kg CT6","CT",27.45],["Fagioli cannellini 3kg CT6","PZ",4.76],["Farina 00 giallo 5kg Rieper","KG",6.60],["Farina Manitoba 1kg CT10","CT",18.34],["Farina segale 1kg Rieper","KG",2.33],["Semola grano duro rimac. 1kg Cecco","CT",26.50],["Fusilli 5kg Barilla","CT",32.23],["Penne rigate 5kg Barilla","CT",32.23],["Formaggio Edamer 3kg","KG",7.40],["Scamorza affumicata 2kg","KG",8.50],["Gorgonzola dolce DOP 1/8 Igor","KG",10.22],["Mozzarella 100% ITA 2,5x4 Giord","KG",6.99],["Olio EVO 5lt PET CT2","CT",63.05],["Olio Girasole 5lt CT2","CT",15.02],["Olive taggiasche denoc. 650gr","PZ",17.75],["Pomodori pelati S.Marzano DOP 3kg","PZ",8.57],["Pomodori secchi olio 1700","PZ",8.00],["Passata vaso 700gr Mutti","PZ",1.10],["Ketchup bustine 15gr CT200","CT",13.93],["Maionese bustine 15gr CT200","CT",18.12],["Riso Basmati sacco","SAC",25.10],["Riso lungo BIO parboiled 5kg","PZ",19.87],["Pistacchi sgusciati 1kg verdi","PZ",27.03],["Pinoli regular","PZ",41.45],["Pollo petto 0,65kg CF4 AIA","KG",7.26],["Tacchino fesa cuore 4,5kg","KG",9.65],["Speck 1/2 s/v quadrato","KG",8.66],["Succo arancia 100% 1lt x6 Jolly","CT",13.57],["Latte ESL 3,5% Tirol 1lt CT12","CT",14.00],["Zucchero semolato 1kg CT10","CT",9.91],["Zucchero velo 1kg","PZ",2.45],["Lievito in polvere 80gr","PZ",2.96],["Sale fino iodato 1kg CT12","CT",6.31],["Carta forno box mt50 CT6","PZ",5.84],["Pellicola trasp. mt300 c/box","PZ",6.10],["Sacchi neri 72x110 CT200","CT",71.93],["Scatole pizza 32x32 CT100","CT",18.90],["Detersivo pavimenti Agrumi 5kg","CT",21.87]];
+function cat(n){n=n.toLowerCase();
+ if(/farina|semola|fusilli|penne|pasta/.test(n))return 'Farine & Pasta';
+ if(/fagioli|ceci|lentic|pomodor|passata|pelati|acciugh|capperi|olive|tonno|mais|ketchup|maionese|senape/.test(n))return 'Scatolame & Conserve';
+ if(/olio|aceto/.test(n))return 'Oli & Aceti';
+ if(/form|gorgonzola|mozzarella|edamer|scamorza/.test(n))return 'Formaggi';
+ if(/carne salada|speck|tacchino|pollo|wurst|salum/.test(n))return 'Carne & Salumi';
+ if(/riso|zucchero|lievit|pistacc|pinoli|sale/.test(n))return 'Dispensa';
+ if(/succo|latte/.test(n))return 'Bevande';
+ if(/detersiv|sacchi|pellicola|carta forno|scatole pizza|vaschett/.test(n))return 'Pulizia & Monouso';
+ return 'Altro';}
+function icon(c){return {'Farine & Pasta':'🌾','Scatolame & Conserve':'🥫','Oli & Aceti':'🫒','Formaggi':'🧀','Carne & Salumi':'🥩','Dispensa':'🍚','Bevande':'🧃','Pulizia & Monouso':'🧻','Altro':'📦'}[c]||'📦';}
+var CATS=['Tutti'].concat(Array.from(new Set(P.map(function(p){return cat(p[0]);}))));
+var SELCAT='Tutti', QTY={};
+function renderCats(){document.getElementById('cats').innerHTML=CATS.map(function(c){return '<span class="cat'+(c===SELCAT?' on':'')+'" onclick="selCat(\''+c+'\')">'+c+'</span>';}).join('');}
+function selCat(c){SELCAT=c;renderCats();render();}
+function render(){
+ var q=(document.getElementById('q').value||'').toLowerCase().trim();
+ var rows=P.map(function(p,i){return {i:i,n:p[0],u:p[1],pr:p[2],c:cat(p[0])};});
+ if(SELCAT!=='Tutti')rows=rows.filter(function(r){return r.c===SELCAT;});
+ if(q)rows=rows.filter(function(r){return r.n.toLowerCase().indexOf(q)>=0;});
+ var groups={};rows.forEach(function(r){(groups[r.c]=groups[r.c]||[]).push(r);});
+ var h='';Object.keys(groups).sort().forEach(function(c){h+='<div class="grp">'+c+'</div>';
+  groups[c].forEach(function(r){var qv=QTY[r.i]||'';h+='<div class="card"><div class="thumb">'+icon(c)+'</div>'
+   +'<div class="pn"><div class="nm">'+r.n+'</div><div class="pr">€ '+r.pr.toFixed(2).replace(".",",")+' <span class="u">/'+r.u+'</span></div></div>'
+   +'<div class="stp"><button onclick="step('+r.i+',-1)">−</button><input id="q'+r.i+'" inputmode="decimal" value="'+qv+'" oninput="setq('+r.i+',this.value)"><button onclick="step('+r.i+',1)">+</button></div></div>';});});
+ document.getElementById('list').innerHTML=h||'<div style="padding:30px;text-align:center;color:#999">Nessun prodotto.</div>';
+ tot();}
+function setq(i,v){v=(''+v).replace(",",".");if(v==='')delete QTY[i];else QTY[i]=parseFloat(v)||0;tot();}
+function step(i,d){var v=(QTY[i]||0)+d;if(v<0)v=0;QTY[i]=v;var el=document.getElementById('q'+i);if(el)el.value=v||'';tot();}
+function tot(){var t=0;Object.keys(QTY).forEach(function(i){t+=(QTY[i]||0)*P[i][2];});document.getElementById('tot').textContent='€ '+t.toFixed(2).replace(".",",");}
+function invia(){var lines=[],t=0;Object.keys(QTY).forEach(function(i){var q=QTY[i];if(!q)return;t+=q*P[i][2];lines.push('• '+P[i][0]+' — '+q+' '+P[i][1]);});
+ var sheet=document.getElementById('sheet');
+ if(!lines.length){sheet.innerHTML='<h3>Ordine vuoto</h3><p style="color:#777">Aggiungi qualche prodotto, poi invia.</p><button class="x" onclick="document.getElementById(\'ov\').classList.remove(\'on\')">Ok</button>';}
+ else{sheet.innerHTML='<h3>📱 Ordine pronto per IMES</h3><p style="color:#777;font-size:13px;margin:0">Così partirebbe su WhatsApp al fornitore:</p><pre>Buongiorno, ordine Prinz Rudolf:\n\n'+lines.join('\n')+'\n\nTotale stimato: € '+t.toFixed(2).replace(".",",")+'\nGrazie!</pre><button class="x" onclick="document.getElementById(\'ov\').classList.remove(\'on\')">Chiudi (demo)</button>';}
+ document.getElementById('ov').classList.add('on');}
+renderCats();render();
+</script></body></html>
