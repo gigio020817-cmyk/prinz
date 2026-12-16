@@ -144,7 +144,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior:none}*{box-sizing
     <div class="wlabel">ANTIPASTI · 1 al giorno · 7 giorni</div>
     <div class="dchips" id="dchips"></div>
     <div class="greet" id="greet"></div>
-    <div style="padding:0 2px"><button class="sendbtn" style="background:#2f6b1f" onclick="openSpesa()">🛒 Lista della spesa (coperti)</button></div>
+    <div style="padding:0 2px"><button class="sendbtn" style="background:#2f6b1f" onclick="openSpesa()">🛒 Ordini</button></div>
     <div class="task"><h3>📋 Oggi da produrre</h3>
       <div class="sub">Ogni voce: ✅ Fatto (dose) · 📦 Ho scorta (giacenza) · ⬜ Da fare. Registra sul giorno di consumo. Niente va in scheda finché non premi Invia.</div>
       <div class="bar"><i></i></div><div class="pct" id="pct"></div><div id="tasklist"></div>
@@ -159,10 +159,10 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior:none}*{box-sizing
     <header><div class="brand"><div class="mark">PR</div><div><div class="k">ANTIPASTI · SPESA</div><h1>🛒 Lista della spesa</h1></div></div>
       <div style="margin-top:8px"><button class="back" onclick="go('s_2027')">← Torna alle ricette</button></div></header>
     <div style="padding:12px 14px">
-      <div class="spnote">Metti i <b>coperti previsti</b> per ogni giorno. La lista è indicativa \"a spanne\": ogni antipasto usa i suoi ingredienti. Poi premi Genera.</div>
-      <button class="sendbtn" style="background:#7a4a2b;margin-bottom:10px" onclick="openAbbina()">🔗 Abbina prodotti ai fornitori</button>
+      <div class="spnote">Segna le quantità con + / − e scegli l'unità, poi invia allo chef.</div>
+      
       <div id="paxrows"></div>
-      <button class="sendbtn" onclick="genLista()">🧮 Genera lista della spesa</button>
+      
       <div id="spesaOut" style="margin-top:10px"></div>
     </div>
   </div>
@@ -378,6 +378,41 @@ const ANT_PRODUCE=[
  [["crescione"],"Crescione",6]
 ];
 const ANT_UNITOVR={"Polenta istantanea":{u:"pz",pack:1},"Pane nero venostano":{u:"pz",pack:1},"Panko":{u:"pz",pack:1},"Porcini secchi":{u:"pz",pack:1},"Olive taggiasche":{u:"pz",pack:1}};
+/* === LISTA SPESA MANUALE (sostituisce la versione coi coperti) === */
+var A27=[],A27NOTE='';var A27U=['pz','kg','cart','cassa','mazzo','lt'];
+function _a27defU(name){var ov=ANT_UNITOVR[name];if(ov)return ov.u;var p=ANT_PRODUCE.filter(function(x){return x[1]===name;})[0];return (p&&p[3])?'kg':'cart';}
+function a27Fresh(){return ANT_PRODUCE.map(function(p){return {n:p[1],q:0,u:_a27defU(p[1])};});}
+function a27Load(){var d=null;try{d=JSON.parse(localStorage.getItem('a27_draft')||'null');}catch(e){}if(d&&d.items&&d.items.length){A27=d.items;A27NOTE=d.note||'';}else{A27=a27Fresh();A27NOTE='';}}
+function a27Save(){try{localStorage.setItem('a27_draft',JSON.stringify({items:A27,note:A27NOTE}));}catch(e){}}
+function openSpesa(){a27Load();go('s_spesa');if(typeof loadXtraOrd==='function'){loadXtraOrd().then(renderSpesa);}else{renderSpesa();}}
+function a27Q(i,d){if(!A27[i])return;A27[i].q=Math.max(0,Math.round(((parseFloat(A27[i].q)||0)+d)*100)/100);a27Save();var el=document.getElementById('a27q_'+i);if(el)el.textContent=A27[i].q;}
+function a27CU(i){if(!A27[i])return;var k=A27U.indexOf(A27[i].u||'pz');A27[i].u=A27U[(k+1)%A27U.length];a27Save();var b=document.getElementById('a27u_'+i);if(b)b.textContent=A27[i].u;}
+function a27Note(v){A27NOTE=v;a27Save();}
+function a27AddExtra(){var ne=document.getElementById('a27xn');var n=ne?ne.value.trim():'';if(!n)return;EXTRAORD.push({n:n,forn:''});if(typeof saveXtraOrd==='function')saveXtraOrd();ne.value='';renderSpesa();}
+function a27DelExtra(i){EXTRAORD.splice(i,1);if(typeof saveXtraOrd==='function')saveXtraOrd();renderSpesa();}
+function renderSpesa(){var out=document.getElementById('spesaOut');if(!out)return;
+ var bs='height:34px;width:30px;border:1px solid #e3ddcd;background:#f3efe6;font-size:18px;font-weight:800;cursor:pointer';
+ var us='border:1px solid #e3ddcd;background:#fff;border-radius:9px;padding:0 9px;height:34px;font-size:13px;font-weight:700;color:#2f6b1f;cursor:pointer';
+ function prow(it,i){return '<div style="display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #e3ddcd;border-radius:12px;padding:8px;margin-bottom:7px"><div style="flex:1;min-width:0;font-size:14.5px;font-weight:600">'+_xesc(it.n)+'</div><div style="display:flex;align-items:center;border:1px solid #e3ddcd;border-radius:9px;overflow:hidden"><button onclick="a27Q('+i+',-1)" style="'+bs+'">−</button><span id="a27q_'+i+'" style="min-width:26px;text-align:center;font-weight:700">'+(it.q||0)+'</span><button onclick="a27Q('+i+',1)" style="'+bs+'">+</button></div><button id="a27u_'+i+'" onclick="a27CU('+i+')" style="'+us+'">'+_xesc(it.u||'pz')+'</button></div>';}
+ function xrow(x,i){return '<div style="display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #e3ddcd;border-radius:12px;padding:8px;margin-bottom:7px"><div style="flex:1;min-width:0;font-size:14.5px;font-weight:600">'+_xesc(x.n)+'</div><button onclick="a27DelExtra('+i+')" style="border:none;background:none;color:#c0392b;font-size:20px;font-weight:800;cursor:pointer">×</button></div>';}
+ var h=A27.map(prow).join('');
+ h+='<div class="lbl" style="margin-top:12px">➕ Prodotti aggiuntivi</div>';
+ h+=(EXTRAORD||[]).map(xrow).join('');
+ h+='<div style="display:flex;gap:6px;margin:6px 0 12px"><input id="a27xn" placeholder="Altro prodotto…" style="flex:1;border:1px solid #e3ddcd;border-radius:9px;padding:8px;font-size:14px"><button onclick="a27AddExtra()" style="border:none;background:#2f6b1f;color:#fff;border-radius:9px;padding:0 14px;font-weight:800">＋</button></div>';
+ h+='<div style="font-size:12.5px;color:#666;margin:2px 0 4px">📝 Note</div><textarea id="a27note" oninput="a27Note(this.value)" style="width:100%;min-height:50px;border:1px solid #e3ddcd;border-radius:10px;padding:9px;font-size:14px;font-family:inherit" placeholder="Es. stracciatella piccola…">'+_xesc(A27NOTE||'')+'</textarea>';
+ h+='<button class="sendbtn" style="margin-top:12px" onclick="a27Send()">📤 Invia l\'ordine allo chef</button>';
+ out.innerHTML=h;}
+async function a27Send(){var at=new Date().toISOString();var _by=(document.getElementById('who')||{}).value||'Antipasti';
+ var items=A27.filter(function(x){return (parseFloat(x.q)||0)>0;}).map(function(x){return {n:x.n,q:''+x.q,u:x.u||'',src:'Antipasti',by:_by,at:at};});
+ var ex=(EXTRAORD||[]).filter(function(x){return x&&x.n;}).map(function(x){return {n:x.n,q:'1',u:'pz',src:'Antipasti',by:_by,at:at};});
+ var all=items.concat(ex);var nprod=all.length;
+ if((A27NOTE||'').trim())all.push({n:'📝 Nota Antipasti: '+A27NOTE.trim(),q:'',u:'',src:'Antipasti',by:_by,at:at});
+ if(!all.length){alert('Segna prima qualche quantità.');return;}
+ if(!confirm('Inviare la lista allo chef? ('+nprod+' prodotti)'))return;
+ try{var r=await sb('kitchen_meta?k=eq.pastreq__antipasti&select=v');var cur=(r&&r[0]&&r[0].v&&r[0].v.items)?r[0].v.items:[];cur=cur.concat(all);
+ await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'pastreq__antipasti',v:{items:cur}})});
+ A27=a27Fresh();A27NOTE='';a27Save();renderSpesa();alert('Lista inviata allo chef ✓');}catch(e){alert('Errore invio, riprova.');}}
+
 function detectProduce(txt){ const n=(txt||'').toLowerCase(); const seen={}; const out=[]; ANT_PRODUCE.forEach((p,idx)=>{ if(seen[p[1]])return; if(p[0].some(k=>n.indexOf(k)>=0)){ out.push(idx); seen[p[1]]=1; } }); return out; }
 var EXTRAORD=[];
 function _xesc(x){return (''+x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
