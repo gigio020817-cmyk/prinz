@@ -96,6 +96,8 @@
 .bollabtn{width:100%;border:2px dashed var(--gold);background:none;color:var(--bordeaux);border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:12px}
 .bollabtn:active{background:#fbf3e3}
 .bollatoggle{width:100%;border:1px solid var(--line);background:#fff;color:var(--bordeaux);border-radius:12px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px;text-align:left}
+.notesec{margin-top:14px}
+.notetoggle{width:100%;border:1px solid var(--line);background:#fffdf5;color:var(--bordeaux);border-radius:12px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;text-align:left}
 .bollegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bollacard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 .bollacard img{width:100%;height:96px;object-fit:cover;display:block;cursor:pointer}
@@ -232,6 +234,17 @@ async function loadListino(name){try{var r=await sb('kitchen_meta?k=eq.listino|'
  annotatePrices();}
 async function saveOVR(){if(!curSupplier)return;try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'ovr|'+fornKey(curSupplier),v:{items:OVR}})});}catch(e){}}
 async function savePACK(){if(!curSupplier)return;try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'pack|'+fornKey(curSupplier),v:{items:PACK}})});}catch(e){}}
+var NOTES=[];
+async function loadFornote(name){try{var r=await sb('kitchen_meta?k=eq.fornote|'+fornKey(name)+'&select=v');NOTES=(r&&r[0]&&r[0].v&&Array.isArray(r[0].v.items))?r[0].v.items:[];}catch(e){NOTES=[];}renderNotes();}
+async function saveFornote(){if(!curSupplier)return;try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'fornote|'+fornKey(curSupplier),v:{items:NOTES}})});}catch(e){}}
+function _dMY(ts){var d=new Date(ts);var p=function(n){return (n<10?'0':'')+n;};return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear();}
+function renderNotes(){var box=document.getElementById('notebox');var cnt=document.getElementById('notecount');if(cnt)cnt.textContent=NOTES.length?('('+NOTES.length+')'):'';if(!box)return;
+ var add='<div style="display:flex;gap:6px;margin:4px 0 10px"><textarea id="newnote" placeholder="Scrivi cosa vi siete detti…" style="flex:1;min-height:48px;border:1px solid #ddd;border-radius:8px;padding:8px;font-size:13.5px;font-family:inherit"></textarea><button onclick="addFornote()" style="border:none;background:#1c1c1c;color:#fff;border-radius:8px;padding:0 15px;font-weight:800;font-size:18px">＋</button></div>';
+ var list=NOTES.map(function(n,i){return '<div style="border:1px solid #eee;border-radius:10px;padding:9px 11px;margin-bottom:7px;background:#fafafa"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:11.5px;color:#b8860b">'+_dMY(n.t)+'</b><span onclick="delFornote('+i+')" title="Cancella" style="color:#c0392b;cursor:pointer;font-size:17px;font-weight:800;line-height:1">×</span></div><div style="font-size:13.5px;white-space:pre-wrap;margin-top:3px">'+esc(n.txt)+'</div></div>';}).join('');
+ box.innerHTML=add+(NOTES.length?list:'<div style="color:#999;font-size:12.5px;padding:2px 0 4px">Ancora nessuna nota. Segna qui cosa ti dicono i fornitori: aumenti, consegne, accordi…</div>');}
+function toggleNotes(){var b=document.getElementById('notebox'),t=document.getElementById('notetoggle');if(!b)return;var open=b.style.display!=='none';b.style.display=open?'none':'block';if(t)t.innerHTML=t.innerHTML.replace(open?'▾':'▸',open?'▸':'▾');}
+async function addFornote(){var ta=document.getElementById('newnote');if(!ta)return;var v=(ta.value||'').trim();if(!v)return;NOTES.unshift({t:Date.now(),txt:v});await saveFornote();renderNotes();var b=document.getElementById('notebox');if(b)b.style.display='block';}
+async function delFornote(i){if(!NOTES[i])return;if(!confirm('Cancellare questa nota del '+_dMY(NOTES[i].t)+'?'))return;NOTES.splice(i,1);await saveFornote();renderNotes();}
 var _ABBP=null,_ABB_EDIT=false;
 function _abbCur(pn){var n=norm2(pn);var hasOvr=Object.prototype.hasOwnProperty.call(OVR,n);var o=OVR[n];return {n:n,hasOvr:hasOvr,ovrHidden:(hasOvr&&o&&o.p==null),cur:matchPrice(pn)};}
 function openAbbinaPrezzo(enc){var pn=decodeURIComponent(enc);_ABBP=pn;var m=document.getElementById('bollamodal');if(!LISTINO.length){alert('Per questo fornitore non ci sono ancora prezzi dalle bolle.');return;}
@@ -333,7 +346,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='16/12 21:10';
+const APP_VER='16/12 21:40';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -732,6 +745,7 @@ function openSup(enc,pfilter){
   detail.innerHTML='<button class="back" onclick="renderList(document.getElementById(\'q\').value)">'
     +'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg> Tutti i fornitori</button>'
     +'<div class="dhead"><h2>'+esc(s.name)+'</h2><div class="tel">'+telLine+'</div></div>'
+    +'<div class="notesec"><button class="notetoggle" id="notetoggle" onclick="toggleNotes()">📝 Note &amp; accordi <span id="notecount"></span> ▸</button><div id="notebox" style="display:none"></div></div>'
     +'<div class="bollesec"><div class="bolletit">📷 Bolle di consegna</div>'
     +'<input type="file" id="bollafile" accept="image/*" capture="environment" style="display:none" onchange="addBolla(\''+encodeURIComponent(name)+'\',this)">'
     +'<button class="bollabtn" onclick="document.getElementById(\'bollafile\').click()">📷 Aggiungi foto bolla</button></div>'
@@ -750,7 +764,7 @@ function openSup(enc,pfilter){
   document.querySelectorAll('#prows .prow').forEach(r=>{const d=dr.items[r.dataset.name];if(d){r.querySelector('.qty').value=d.q;const ub=r.querySelector('.unit');ub.dataset.u=d.u||'';ub.textContent=d.u||'unità';ub.classList.toggle('set',!!d.u);r.classList.add('filled');}});
   (function(){var pr=document.getElementById('prows');if(!pr)return;var shown={};pr.querySelectorAll('.prow').forEach(function(r){shown[r.dataset.name]=1;});Object.keys(dr.items||{}).forEach(function(nm){if(shown[nm])return;var d=dr.items[nm]||{};var u=d.u||'';var row=document.createElement('div');row.className='prow filled';row.dataset.name=nm;row.innerHTML='<span class="pname">'+String(nm).replace(/</g,'&lt;')+'</span><div class="stepper"><button type="button" class="stp" onclick="step(this,-1)">\u2212</button><input class="qty" type="number" inputmode="decimal" placeholder="0" oninput="markFilled(this)"><button type="button" class="stp" onclick="step(this,1)">+</button></div><button type="button" class="unit'+(u?' set':'')+'" data-u="'+String(u).replace(/"/g,'&quot;')+'" onclick="cycleUnit(this)">'+(u||'unit\u00e0')+'</button><button type="button" class="pdel" title="Togli prodotto" onclick="delProductBtn(this)">\u00d7</button>';pr.appendChild(row);row.querySelector('.qty').value=(d.q||'');});})();
   const al0=document.getElementById('altro');if(al0)al0.value=dr.altro||'';
-  countBolle(name);countPrezzi(name);loadListino(name);
+  countBolle(name);countPrezzi(name);loadListino(name);loadFornote(name);
 }
 function filterProd(enc,val){saveCurrentDraft();openSup(enc,val);const pf=document.getElementById('pf');if(pf){pf.value=val;pf.focus();}}
 function addSupplier(){const name=prompt("Nome nuovo fornitore:");if(!name)return;
@@ -784,7 +798,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 16/12 21:10</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 16/12 21:40</div>
 <div id="bollamodal"></div>
 </body>
 </html>
