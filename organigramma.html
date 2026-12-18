@@ -129,10 +129,10 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
 </div>
 
 <div id="ov" onclick="if(event.target===this)closeOv()"><div class="card" id="ovcard"></div></div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 17:45</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 18:05</div>
 
 <script>
-var APP_VER='18/12 17:45';
+var APP_VER='18/12 18:05';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_org'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_org','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 var COLORS=['#2e7d32','#1565c0','#ad1457','#e65100','#6a4c93','#00838f','#8d6e63','#c62828','#558b2f','#4527a0','#546e7a','#ef6c00'];
 var LSKEY='organigramma_cucina_2027';
@@ -361,7 +361,7 @@ function _mapClean(n){return (''+n).replace(/\s*\(da trovare\)/ig,'');}
 function _mapNames(arr){return arr.map(function(n){return esc(_mapClean(n).toUpperCase());});}
 function _mapCollect(day,turno){
   var z={past:[],anti:[],primi:[],sec:[],pizza:[],bistro:[],passer:[],passmio:[]};
-  var note={}, liberi=[];
+  var note={}, liberi=[], colaz=[];
   function add(k,n){if(z[k].indexOf(n)<0)z[k].push(n);}
   STATE.cooks.forEach(function(c){
     var o=calGet(c.id,day);var arr=(turno==='m')?o.m:o.s;
@@ -381,10 +381,11 @@ function _mapCollect(day,turno){
       else if(n==='pizzeria')add('pizza',c.name);
       else if(n==='bistro')add('bistro',c.name);
       else if(n.indexOf('mezza pensione')>=0)add('passer',c.name);
+      else if(n==='colazioni'){if(colaz.indexOf(c.name)<0)colaz.push(c.name);note[s.name]=note[s.name]||[];if(note[s.name].indexOf(c.name)<0)note[s.name].push(c.name);}
       else {note[s.name]=note[s.name]||[];if(note[s.name].indexOf(c.name)<0)note[s.name].push(c.name);}
     });
   });
-  return {z:z,note:note,liberi:liberi};
+  return {z:z,note:note,liberi:liberi,colaz:colaz};
 }
 function _box(x,y,w,h,color,title,names,stack){
   var s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="'+color+'"/>';
@@ -429,7 +430,7 @@ function renderMap(){
   });
   svg+=_box(30,300,170,185,'#00897b','Bistro',z.bistro,true);
   svg+=_box(250,362,340,66,'#6a1b9a','Pass erogazione',z.passer,false);
-  svg+=_box(30,540,170,60,'#558b2f','Insalate',[],false);
+  svg+=_box(30,540,170,60,'#558b2f','Insalate',(turno==='m')?r.colaz:[],false);
   svg+=_box(250,540,340,60,'#6a1b9a','Pass mio',z.passmio,false);
   svg+='</svg>';
   var lib=r.liberi.length?('<div style="text-align:center;font-size:12px;color:#888;margin-top:6px">🏖️ Liberi: '+esc(r.liberi.map(_mapClean).join(', '))+'</div>'):'';
