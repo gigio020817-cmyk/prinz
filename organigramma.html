@@ -122,10 +122,10 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
 </div>
 
 <div id="ov" onclick="if(event.target===this)closeOv()"><div class="card" id="ovcard"></div></div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 12:40</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 15:30</div>
 
 <script>
-var APP_VER='18/12 12:40';
+var APP_VER='18/12 15:30';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_org'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_org','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 var COLORS=['#2e7d32','#1565c0','#ad1457','#e65100','#6a4c93','#00838f','#8d6e63','#c62828','#558b2f','#4527a0','#546e7a','#ef6c00'];
 var LSKEY='organigramma_cucina_2027';
@@ -329,10 +329,11 @@ function renderWeek(){
   for(var i=0;i<7;i++){
     var liberi=[],mezze=[],mc={},sc={};
     STATE.cooks.forEach(function(c){var o=calGet(c.id,i);
-      if(o.m==='LIB'&&o.s==='LIB'){liberi.push(c.name);}
-      else if(o.m==='LIB'||o.s==='LIB'){mezze.push(c.name);}
-      if(o.m&&o.m!=='LIB'&&o.m!=='PASS'&&o.m!=='COV')mc[o.m]=1;
-      if(o.s&&o.s!=='LIB'&&o.s!=='PASS'&&o.s!=='COV')sc[o.s]=1;
+      var mLib=o.m.length&&o.m.every(function(v){return v==='LIB';});
+      var sLib=o.s.length&&o.s.every(function(v){return v==='LIB';});
+      if(mLib&&sLib)liberi.push(c.name); else if(mLib||sLib)mezze.push(c.name);
+      o.m.forEach(function(v){if(v&&v!=='LIB'&&v!=='PASS'&&v!=='COV')mc[v]=1;});
+      o.s.forEach(function(v){if(v&&v!=='LIB'&&v!=='PASS'&&v!=='COV')sc[v]=1;});
     });
     var scM=STATE.stations.filter(function(s){return !mc[s.id];}).map(function(s){return s.name;});
     var scS=STATE.stations.filter(function(s){return !sc[s.id];}).map(function(s){return s.name;});
@@ -341,32 +342,35 @@ function renderWeek(){
   ch+='<h3 style="margin-top:14px">Le partite dell\'organigramma</h3><div style="display:flex;flex-wrap:wrap;gap:6px">'+STATE.stations.map(function(s){return '<span style="display:inline-block;background:'+s.color+';color:#fff;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700">'+esc(s.name)+'</span>';}).join('')+'</div>';
   document.getElementById('wcover').innerHTML=ch;
 }
-function calGet(cid,d){var w=wkD();var v=(w.cal[cid]&&w.cal[cid][d]);if(!v)return {m:'',s:''};if(typeof v==='string')return {m:v,s:v};return {m:v.m||'',s:v.s||''};}
+function _asArr(x){if(!x)return [];if(Array.isArray(x))return x.slice();return [x];}
+function calGet(cid,d){var w=wkD();var v=(w.cal[cid]&&w.cal[cid][d]);if(!v)return {m:[],s:[]};if(typeof v==='string')return {m:[v],s:[v]};return {m:_asArr(v.m), s:_asArr(v.s)};}
 function _calLab(v){if(v==='LIB')return ['#607d8b','Libero'];if(v==='PASS')return['#6a1b9a','Pass'];if(v==='COV')return['#00897b','Cop.'];var s=station(v);if(s)return[s.color,s.name];return null;}
 function calCell(o){
-  var lm=_calLab(o.m), ls=_calLab(o.s);
-  if(!lm&&!ls)return '<div class="box"><span style="color:#ccc">+</span></div>';
   function pill(bg,txt){return '<span style="display:block;background:'+bg+';color:#fff;border-radius:6px;padding:1px 5px;font-size:10px;font-weight:700;white-space:nowrap;margin:1px 0">'+txt+'</span>';}
-  var h='<div class="box">';
-  if(lm)h+=pill(lm[0],'🌅 '+esc(lm[1]));
-  if(ls)h+=pill(ls[0],'🌙 '+esc(ls[1]));
-  if((lm&&!ls)||(ls&&!lm))h+='<span style="font-size:9px;color:#b8860b;font-weight:700">½ mezza</span>';
-  h+='</div>';return h;
+  var parts=[];
+  o.m.forEach(function(v){var l=_calLab(v);if(l)parts.push(pill(l[0],'🌅 '+esc(l[1])));});
+  o.s.forEach(function(v){var l=_calLab(v);if(l)parts.push(pill(l[0],'🌙 '+esc(l[1])));});
+  if(!parts.length)return '<div class="box"><span style="color:#ccc">+</span></div>';
+  return '<div class="box">'+parts.join('')+'</div>';
 }
 function pickCal(cid,d){
   var c=cook(cid); if(!c)return; var cur=calGet(cid,d);
-  function grp(turno,cv){
-    var h='<div style="font-weight:800;margin:10px 0 4px">'+(turno==='m'?'🌅 Mattina':'🌙 Sera')+'</div><div class="pick">';
-    [['LIB','🏖️ Libero','#607d8b'],['PASS','🔑 Pass','#6a1b9a'],['COV','🤝 Copertura','#00897b']].forEach(function(o){var on=cv===o[0];h+='<span class="cook" style="'+(on?'background:'+o[2]+';color:#fff;border-color:'+o[2]+';':'')+'" onclick="setT('+q(cid)+','+d+','+q(turno)+','+q(o[0])+')">'+o[1]+'</span>';});
-    STATE.stations.forEach(function(s){var on=cv===s.id;h+='<span class="cook" style="'+(on?'background:'+s.color+';color:#fff;border-color:'+s.color+';':'')+'" onclick="setT('+q(cid)+','+d+','+q(turno)+','+q(s.id)+')"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</span>';});
+  function grp(turno,arr){
+    var h='<div style="font-weight:800;margin:10px 0 4px">'+(turno==='m'?'🌅 Mattina':'🌙 Sera')+' <span style="font-weight:400;color:#888;font-size:12px">(puoi sceglierne più di una)</span></div><div class="pick">';
+    [['LIB','🏖️ Libero','#607d8b'],['PASS','🔑 Pass','#6a1b9a'],['COV','🤝 Copertura','#00897b']].forEach(function(o){var on=arr.indexOf(o[0])>=0;h+='<span class="cook" style="'+(on?'background:'+o[2]+';color:#fff;border-color:'+o[2]+';':'')+'" onclick="setT('+q(cid)+','+d+','+q(turno)+','+q(o[0])+')">'+o[1]+'</span>';});
+    STATE.stations.forEach(function(s){var on=arr.indexOf(s.id)>=0;h+='<span class="cook" style="'+(on?'background:'+s.color+';color:#fff;border-color:'+s.color+';':'')+'" onclick="setT('+q(cid)+','+d+','+q(turno)+','+q(s.id)+')"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</span>';});
     h+='</div>';return h;
   }
-  var h='<h3 style="color:'+c.color+'">'+esc(c.name)+' — '+WDAYS[d]+'</h3><p class="lab2">Imposta mattina e sera. Mezza giornata = partita in un turno e 🏖️ Libero nell\'altro.</p>';
+  var h='<h3 style="color:'+c.color+'">'+esc(c.name)+' — '+WDAYS[d]+'</h3><p class="lab2">Tocca per aggiungere/togliere. Puoi mettere più cose in un turno (es. Colazioni + Panificazione).</p>';
   h+=grp('m',cur.m)+grp('s',cur.s);
   h+='<div class="foot"><button class="btn" onclick="clearCal('+q(cid)+','+d+')">✕ Svuota giorno</button><button class="btn p" onclick="closeOv()">Fatto</button></div>';
   openOv(h);
 }
-function setT(cid,d,turno,val){var w=wkD();if(!w.cal[cid])w.cal[cid]={};var cur=w.cal[cid][d];if(typeof cur==='string')cur={m:cur,s:cur};if(!cur||typeof cur!=='object')cur={m:'',s:''};cur[turno]=(cur[turno]===val?'':val);w.cal[cid][d]=cur;save();renderWeek();pickCal(cid,d);}
+function setT(cid,d,turno,val){var w=wkD();if(!w.cal[cid])w.cal[cid]={};var cell=calGet(cid,d);var a=cell[turno];
+  if(val==='LIB'){ a=(a.indexOf('LIB')>=0)?[]:['LIB']; }
+  else { a=a.filter(function(x){return x!=='LIB';}); var j=a.indexOf(val); if(j>=0)a.splice(j,1); else a.push(val); }
+  cell[turno]=a; w.cal[cid][d]=cell; save(); renderWeek(); pickCal(cid,d);
+}
 function clearCal(cid,d){var w=wkD();if(w.cal[cid])delete w.cal[cid][d];save();renderWeek();pickCal(cid,d);}
 function pickSt(sid,d){
   var s=station(sid);var cur=stDay(sid,d).slice();
