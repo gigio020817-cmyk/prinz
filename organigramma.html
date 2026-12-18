@@ -122,10 +122,10 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
 </div>
 
 <div id="ov" onclick="if(event.target===this)closeOv()"><div class="card" id="ovcard"></div></div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 15:30</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 16:10</div>
 
 <script>
-var APP_VER='18/12 15:30';
+var APP_VER='18/12 16:10';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_org'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_org','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 var COLORS=['#2e7d32','#1565c0','#ad1457','#e65100','#6a4c93','#00838f','#8d6e63','#c62828','#558b2f','#4527a0','#546e7a','#ef6c00'];
 var LSKEY='organigramma_cucina_2027';
@@ -204,6 +204,7 @@ function migrate(){ // compatibilità con la vecchia versione senza turni
 function save(){try{localStorage.setItem(LSKEY,JSON.stringify(STATE));}catch(e){}scheduleSave();}
 function uid(p){return p+Math.random().toString(36).slice(2,8);}
 function esc(s){return (s==null?'':(''+s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function escB(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');}
 function q(s){return JSON.stringify(s).replace(/"/g,'&quot;');}
 function cook(id){return STATE.cooks.filter(function(c){return c.id===id;})[0];}
 function station(id){return STATE.stations.filter(function(s){return s.id===id;})[0];}
@@ -218,7 +219,7 @@ function renderPool(){
 function shiftBlock(s,which,label,cls){
   var sh=s[which];
   var h='<div class="shift"><div class="shlab '+cls+'">'+label+'</div>';
-  h+='<ul class="tasks">'+(sh.t.length?sh.t.map(function(t){return '<li>'+esc(t)+'</li>';}).join(''):'<li style="color:#bbb;font-style:italic;list-style:none">—</li>')+'</ul>';
+  h+='<ul class="tasks">'+(sh.t.length?sh.t.map(function(t){return '<li>'+escB(t)+'</li>';}).join(''):'<li style="color:#bbb;font-style:italic;list-style:none">—</li>')+'</ul>';
   h+='<div class="assigned">';
   if(!sh.a.length)h+='<span class="empty-a">nessuno</span>';
   sh.a.forEach(function(cid){var c=cook(cid);if(!c)return;h+='<span class="ac" style="background:'+c.color+'">'+esc(c.name)+'<span class="x" onclick="unassign('+q(s.id)+','+q(which)+','+q(cid)+')">✕</span></span>';});
@@ -419,7 +420,7 @@ function openCompiti(sel){
     if(!t.m.length&&!t.c.length){
       h+='<div class="empty-a">Non è ancora assegnato a nessuna postazione. Mettilo in un turno (＋ cuoco su una partita) e qui compaiono i suoi compiti.</div>';
     }else{
-      var blk=function(lab,cls,arr){if(!arr.length)return '';var x='<div class="shlab '+cls+'" style="margin-top:8px">'+lab+'</div>';arr.forEach(function(g){x+='<div style="font-weight:700;font-size:13px;margin:5px 0 1px;color:'+g.color+'">'+esc(g.st)+'</div><ul class="tasks">'+g.tasks.map(function(tt){return '<li>'+esc(tt)+'</li>';}).join('')+'</ul>';});return x;};
+      var blk=function(lab,cls,arr){if(!arr.length)return '';var x='<div class="shlab '+cls+'" style="margin-top:8px">'+lab+'</div>';arr.forEach(function(g){x+='<div style="font-weight:700;font-size:13px;margin:5px 0 1px;color:'+g.color+'">'+esc(g.st)+'</div><ul class="tasks">'+g.tasks.map(function(tt){return '<li>'+escB(tt)+'</li>';}).join('')+'</ul>';});return x;};
       h+=blk('🌅 MATTINA','m',t.m);
       h+=blk('🌙 CENA / SERA','c',t.c);
     }
