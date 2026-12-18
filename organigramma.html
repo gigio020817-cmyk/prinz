@@ -102,6 +102,7 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
   <div class="modeswitch">
     <button id="mOrg" class="on" onclick="setMode('org')">👥 Organigramma</button>
     <button id="mWeek" onclick="setMode('week')">📅 Settimana</button>
+    <button id="mMap" onclick="setMode('map')">🍳 Mappa cucina</button>
   </div>
   <div id="viewOrg">
     <div class="sec-t">I cuochi — toccane uno per cambiarlo nome/colore o eliminarlo</div>
@@ -119,13 +120,19 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
     <div class="gridwrap"><table id="wgrid"></table></div>
     <div class="cover" id="wcover"></div>
   </div>
+  <div id="viewMap" style="display:none">
+    <div class="wkbar"><span class="wklab">Mappa cucina · come sarà la cucina</span></div>
+    <div class="hint">Scegli il <b>giorno</b> e il <b>turno</b>: la pianta si compila da sola leggendo il calendario della Settimana. I nomi in <b>MAIUSCOLO</b> sono i cuochi in quella postazione.</div>
+    <div id="mapctrl" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0"></div>
+    <div id="mapsvg"></div>
+  </div>
 </div>
 
 <div id="ov" onclick="if(event.target===this)closeOv()"><div class="card" id="ovcard"></div></div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 16:10</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 17:15</div>
 
 <script>
-var APP_VER='18/12 16:10';
+var APP_VER='18/12 17:15';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_org'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_org','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 var COLORS=['#2e7d32','#1565c0','#ad1457','#e65100','#6a4c93','#00838f','#8d6e63','#c62828','#558b2f','#4527a0','#546e7a','#ef6c00'];
 var LSKEY='organigramma_cucina_2027';
@@ -304,9 +311,12 @@ function setMode(m){
   MODE=m;
   document.getElementById('viewOrg').style.display=(m==='org')?'':'none';
   document.getElementById('viewWeek').style.display=(m==='week')?'':'none';
+  document.getElementById('viewMap').style.display=(m==='map')?'':'none';
   document.getElementById('mOrg').classList.toggle('on',m==='org');
   document.getElementById('mWeek').classList.toggle('on',m==='week');
+  document.getElementById('mMap').classList.toggle('on',m==='map');
   if(m==='week') renderWeek();
+  if(m==='map') renderMap();
 }
 function wkD(){if(!STATE.settimana)STATE.settimana={st:{},lib:{}};if(!STATE.settimana.st)STATE.settimana.st={};if(!STATE.settimana.lib)STATE.settimana.lib={};if(!STATE.settimana.pass)STATE.settimana.pass={};if(!STATE.settimana.cov)STATE.settimana.cov={};if(!STATE.settimana.cal)STATE.settimana.cal={};return STATE.settimana;}
 function stDay(sid,d){var w=wkD();return (w.st[sid]&&w.st[sid][d])||[];}
@@ -342,6 +352,85 @@ function renderWeek(){
   }
   ch+='<h3 style="margin-top:14px">Le partite dell\'organigramma</h3><div style="display:flex;flex-wrap:wrap;gap:6px">'+STATE.stations.map(function(s){return '<span style="display:inline-block;background:'+s.color+';color:#fff;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700">'+esc(s.name)+'</span>';}).join('')+'</div>';
   document.getElementById('wcover').innerHTML=ch;
+}
+/* ===== Vista Mappa cucina (pianta per giorno) ===== */
+var MAPDAY=0, MAPTURNO='s';
+function setMapDay(d){MAPDAY=d;renderMap();}
+function setMapTurno(t){MAPTURNO=t;renderMap();}
+function _mapClean(n){return (''+n).replace(/\s*\(da trovare\)/ig,'');}
+function _mapNames(arr){return arr.map(function(n){return esc(_mapClean(n).toUpperCase());});}
+function _mapCollect(day,turno){
+  var z={past:[],anti:[],primi:[],sec:[],pizza:[],bistro:[],passer:[],passmio:[]};
+  var note={}, liberi=[];
+  function add(k,n){if(z[k].indexOf(n)<0)z[k].push(n);}
+  STATE.cooks.forEach(function(c){
+    var o=calGet(c.id,day);var arr=(turno==='m')?o.m:o.s;
+    var allLib=arr.length&&arr.every(function(v){return v==='LIB';});
+    if(allLib){liberi.push(c.name);return;}
+    arr.forEach(function(id){
+      if(id==='LIB'||id==='COV')return;
+      if(id==='PASS'){add('passmio',c.name);return;}
+      var s=station(id);if(!s)return;var n=s.name.toLowerCase();
+      if(n==='pasticceria'||n.indexOf('aiuto pasticceria')>=0)add('past',c.name);
+      else if(n==='antipasti')add('anti',c.name);
+      else if(n==='primi'||n.indexOf('aiuto primi')>=0)add('primi',c.name);
+      else if(n==='secondi'||n.indexOf('aiuto secondi')>=0)add('sec',c.name);
+      else if(n==='pizzeria'||n.indexOf('panificazione')>=0)add('pizza',c.name);
+      else if(n==='bistro')add('bistro',c.name);
+      else if(n.indexOf('mezza pensione')>=0)add('passer',c.name);
+      else {note[s.name]=note[s.name]||[];if(note[s.name].indexOf(c.name)<0)note[s.name].push(c.name);}
+    });
+  });
+  return {z:z,note:note,liberi:liberi};
+}
+function _box(x,y,w,h,color,title,names,stack){
+  var s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="'+color+'"/>';
+  s+='<text x="'+(x+w/2)+'" y="'+(y+26)+'" text-anchor="middle" fill="#fff" style="font-weight:500;font-size:15px">'+esc(title)+'</text>';
+  var nm=_mapNames(names);
+  if(stack){
+    var sy=y+h-12-(nm.length>1?(nm.length-1)*20:0);
+    if(!nm.length){s+='<text x="'+(x+w/2)+'" y="'+(y+h-14)+'" text-anchor="middle" fill="#ffffff" opacity="0.6" style="font-size:13px">—</text>';}
+    nm.forEach(function(t,i){s+='<text x="'+(x+w/2)+'" y="'+(sy+i*20)+'" text-anchor="middle" fill="#fff" style="font-weight:700;font-size:15px">'+t+'</text>';});
+  } else {
+    var line=nm.join('  ·  ')||'—';
+    s+='<text x="'+(x+w/2)+'" y="'+(y+h-15)+'" text-anchor="middle" fill="#fff" style="font-weight:700;font-size:13.5px">'+line+'</text>';
+  }
+  return s;
+}
+function renderMap(){
+  var day=MAPDAY,turno=MAPTURNO;
+  var r=_mapCollect(day,turno);var z=r.z;
+  var ctrl='';
+  for(var i=0;i<7;i++){ctrl+='<button class="btn'+(i===day?' p':'')+'" onclick="setMapDay('+i+')">'+WDAYS[i]+'</button>';}
+  ctrl+='<span style="width:12px;display:inline-block"></span>';
+  ctrl+='<button class="btn'+(turno==='m'?' p':'')+'" onclick="setMapTurno(\'m\')">🌅 Mattina</button>';
+  ctrl+='<button class="btn'+(turno==='s'?' p':'')+'" onclick="setMapTurno(\'s\')">🌙 Sera</button>';
+  document.getElementById('mapctrl').innerHTML=ctrl;
+  var svg='<svg viewBox="0 0 820 640" width="100%" style="max-width:820px;display:block;margin:0 auto">';
+  svg+='<rect x="6" y="6" width="808" height="628" rx="16" fill="#ffffff" stroke="#d9d7cf"/>';
+  svg+=_box(250,30,340,62,'#ad1457','Pasticceria',z.past,false);
+  svg+=_box(250,122,80,200,'#2e7d32','Antipasti',z.anti,true);
+  svg+=_box(345,122,105,200,'#1565c0','Primi',z.primi,true);
+  svg+=_box(465,122,105,200,'#c62828','Secondi',z.sec,true);
+  svg+=_box(630,112,160,150,'#e08a1e','Pizzeria',z.pizza,true);
+  svg+='<rect x="630" y="286" width="160" height="150" rx="10" fill="#f6f6f4" stroke="#d9d7cf"/>';
+  svg+='<text x="646" y="312" fill="#333333" style="font-weight:700;font-size:13px">Note</text>';
+  svg+='<line x1="646" y1="322" x2="774" y2="322" stroke="#e2e0d8"/>';
+  var nk=Object.keys(r.note);var ny=344;
+  if(!nk.length){svg+='<text x="646" y="346" fill="#999999" style="font-size:12px">—</text>';}
+  nk.forEach(function(k){
+    if(ny>430)return;
+    svg+='<text x="646" y="'+ny+'" fill="#777777" style="font-size:11px">'+esc(k)+':</text>';
+    svg+='<text x="646" y="'+(ny+16)+'" fill="#222222" style="font-weight:700;font-size:12px">'+_mapNames(r.note[k]).join(' · ')+'</text>';
+    ny+=38;
+  });
+  svg+=_box(30,300,170,185,'#00897b','Bistro',z.bistro,true);
+  svg+=_box(250,362,340,66,'#6a1b9a','Pass erogazione',z.passer,false);
+  svg+=_box(30,540,170,60,'#558b2f','Insalate',[],false);
+  svg+=_box(250,540,340,60,'#6a1b9a','Pass mio',z.passmio,false);
+  svg+='</svg>';
+  var lib=r.liberi.length?('<div style="text-align:center;font-size:12px;color:#888;margin-top:6px">🏖️ Liberi: '+esc(r.liberi.map(_mapClean).join(', '))+'</div>'):'';
+  document.getElementById('mapsvg').innerHTML=svg+lib;
 }
 function _asArr(x){if(!x)return [];if(Array.isArray(x))return x.slice();return [x];}
 function calGet(cid,d){var w=wkD();var v=(w.cal[cid]&&w.cal[cid][d]);if(!v)return {m:[],s:[]};if(typeof v==='string')return {m:[v],s:[v]};return {m:_asArr(v.m), s:_asArr(v.s)};}
