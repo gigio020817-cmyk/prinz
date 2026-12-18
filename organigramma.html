@@ -112,22 +112,20 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
   </div>
   <div id="viewWeek" style="display:none">
     <div class="wkbar">
-      <button class="btn" onclick="shiftWeek(-7)">‹ sett.</button>
-      <span class="wklab" id="wklab">—</span>
-      <button class="btn" onclick="shiftWeek(7)">sett. ›</button>
-      <button class="btn" onclick="clearWeek()">↺ Svuota settimana</button>
+      <span class="wklab">Settimana tipo · prossimo anno</span>
+      <button class="btn" onclick="clearWeek()">↺ Svuota</button>
     </div>
-    <div class="hint">Tocca una casella e scegli: <b>🏖️ Libero</b>, oppure la <b>partita</b> e il turno (🌅 mattina · 🌙 cena · ☀️ tutto il giorno). In fondo vedi, giorno per giorno, chi è libero e quali partite restano <b>scoperte</b>.</div>
+    <div class="hint">Le <b>partite</b> sono sulle righe, i <b>giorni</b> in colonna. Tocca una casella di una partita e scegli i cuochi che ci stanno quel giorno. Nella riga <b>🏖️ Liberi</b> segni chi è di riposo, così vedi chi puoi usare per coprire. In fondo, giorno per giorno, le partite ancora <b>scoperte</b>.</div>
     <div class="gridwrap"><table id="wgrid"></table></div>
     <div class="cover" id="wcover"></div>
   </div>
 </div>
 
 <div id="ov" onclick="if(event.target===this)closeOv()"><div class="card" id="ovcard"></div></div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 18:45</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 12:40</div>
 
 <script>
-var APP_VER='14/12 18:45';
+var APP_VER='18/12 12:40';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_org'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_org','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 var COLORS=['#2e7d32','#1565c0','#ad1457','#e65100','#6a4c93','#00838f','#8d6e63','#c62828','#558b2f','#4527a0','#546e7a','#ef6c00'];
 var LSKEY='organigramma_cucina_2027';
@@ -196,7 +194,7 @@ async function boot(){
   } // undefined = errore rete: resta il locale
 }
 function migrate(){ // compatibilità con la vecchia versione senza turni
-  if(!STATE.turni)STATE.turni={};
+  if(!STATE.settimana)STATE.settimana={st:{},lib:{}};
   (STATE.stations||[]).forEach(function(s){
     if(!s.m||!s.c){s.m={t:(s.tasks||[]),a:(s.assigned||[])};s.c={t:[],a:[]};delete s.tasks;delete s.assigned;}
     if(!s.m)s.m={t:[],a:[]}; if(!s.c)s.c={t:[],a:[]};
@@ -298,69 +296,103 @@ function openExport(){
 function doImport(){try{var o=JSON.parse(document.getElementById('exp').value);if(o&&o.cooks&&o.stations){STATE=o;migrate();closeOv();render();alert('Caricato ✓');}else alert('Testo non valido');}catch(e){alert('Testo non valido');}}
 function resetAll(){if(!confirm('Ripartire dallo schema di base? Perdi le assegnazioni su questo dispositivo.'))return;STATE=defaults();render();}
 
-/* ===== Vista Settimana (calendario turni) ===== */
+/* ===== Vista Settimana (settimana tipo: partite × giorni, senza date) ===== */
 var WDAYS=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
-var WEEK=null, WCUR=null, MODE='org';
+var MODE='org', WCUR=null;
 function setMode(m){
   MODE=m;
   document.getElementById('viewOrg').style.display=(m==='org')?'':'none';
   document.getElementById('viewWeek').style.display=(m==='week')?'':'none';
   document.getElementById('mOrg').classList.toggle('on',m==='org');
   document.getElementById('mWeek').classList.toggle('on',m==='week');
-  if(m==='week'){ if(!WEEK)WEEK=mondayOf(new Date()); renderWeek(); }
+  if(m==='week') renderWeek();
 }
-function mondayOf(d){var x=new Date(d);var g=(x.getDay()+6)%7;x.setHours(0,0,0,0);x.setDate(x.getDate()-g);return x;}
-function wkKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function fmtd(d){return d.getDate()+'/'+(d.getMonth()+1);}
-function shiftWeek(n){WEEK.setDate(WEEK.getDate()+n);renderWeek();}
-function wkMap(){if(!STATE.turni)STATE.turni={};var k=wkKey(WEEK);if(!STATE.turni[k])STATE.turni[k]={};return STATE.turni[k];}
-function wCell(cid,di){var m=wkMap();return (m[cid]&&m[cid][di])||null;}
-function wSet(cid,di,val){var m=wkMap();if(!m[cid])m[cid]={};if(val==null)delete m[cid][di];else m[cid][di]=val;save();renderWeek();}
+function wkD(){if(!STATE.settimana)STATE.settimana={st:{},lib:{}};if(!STATE.settimana.st)STATE.settimana.st={};if(!STATE.settimana.lib)STATE.settimana.lib={};if(!STATE.settimana.pass)STATE.settimana.pass={};if(!STATE.settimana.cov)STATE.settimana.cov={};if(!STATE.settimana.cal)STATE.settimana.cal={};return STATE.settimana;}
+function stDay(sid,d){var w=wkD();return (w.st[sid]&&w.st[sid][d])||[];}
+function libDay(d){var w=wkD();return w.lib[d]||[];}
+ function passDay(d){var w=wkD();return w.pass[d]||[];}
+ function covDay(d){var w=wkD();return w.cov[d]||[];}
+function chips(ids){return ids.map(function(id){var c=cook(id);if(!c)return '';return '<span style="display:inline-block;background:'+c.color+';color:#fff;border-radius:8px;padding:1px 6px;font-size:10.5px;font-weight:700;margin:1px 2px;white-space:nowrap">'+esc(c.name)+'</span>';}).join('');}
 function renderWeek(){
-  if(!WEEK)WEEK=mondayOf(new Date());
-  var mon=new Date(WEEK);
-  document.getElementById('wklab').textContent='Sett. '+fmtd(mon)+' – '+fmtd(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6));
+  wkD();
   var h='<thead><tr><th class="nm">Cuoco</th>';
-  for(var i=0;i<7;i++){var dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);h+='<th class="'+(i>=5?'wend':'')+'">'+WDAYS[i]+'<div class="d">'+fmtd(dd)+'</div></th>';}
+  for(var i=0;i<7;i++){h+='<th class="'+(i>=5?'wend':'')+'">'+WDAYS[i]+'</th>';}
   h+='</tr></thead><tbody>';
   STATE.cooks.forEach(function(c){
-    h+='<tr><td class="nm"><span class="dot" style="background:'+c.color+'"></span>'+esc(c.name)+'</td>';
-    for(var i=0;i<7;i++){
-      var v=wCell(c.id,i);var we=i>=5?' wend':'';
-      if(v==='L'){h+='<td class="cell lib'+we+'" onclick="wpick('+q(c.id)+','+i+')"><div class="box">LIBERO</div></td>';}
-      else if(v&&v.s){var st=station(v.s);var col=st?st.color:'#777';var nm=st?st.name.split(' ')[0]:'?';var ic=v.t==='m'?'🌅':(v.t==='c'?'🌙':'☀️');h+='<td class="cell'+we+'" onclick="wpick('+q(c.id)+','+i+')" style="background:'+col+'18"><div class="box"><span class="pz" style="color:'+col+'">'+esc(nm)+'</span><span class="tn">'+ic+'</span></div></td>';}
-      else{h+='<td class="cell'+we+'" onclick="wpick('+q(c.id)+','+i+')"><div class="box" style="color:#ccc">+</div></td>';}
-    }
+    h+='<tr><td class="nm" style="color:'+c.color+'">'+esc(c.name)+'</td>';
+    for(var i=0;i<7;i++){var we=i>=5?' wend':'';h+='<td class="cell'+we+'" onclick="pickCal('+q(c.id)+','+i+')">'+calCell(calGet(c.id,i))+'</td>';}
     h+='</tr>';
   });
   h+='</tbody>';
   document.getElementById('wgrid').innerHTML=h;
   var ch='<h3>Coperture e riposi — giorno per giorno</h3>';
   for(var i=0;i<7;i++){
-    var dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);
-    var liberi=[],byS={};
-    STATE.cooks.forEach(function(c){var v=wCell(c.id,i);if(v==='L')liberi.push(c.name);else if(v&&v.s){(byS[v.s]=byS[v.s]||[]).push(c.name);}});
-    var scoperte=STATE.stations.filter(function(s){return !byS[s.id];}).map(function(s){return s.name;});
-    ch+='<div class="cday"><b>'+WDAYS[i]+' '+fmtd(dd)+'</b> — Liberi: '+(liberi.length?esc(liberi.join(', ')):'nessuno')+' · '+(scoperte.length?('<span class="badc">scoperte: '+esc(scoperte.join(', '))+'</span>'):'<span class="okc">tutte coperte ✓</span>')+'</div>';
+    var liberi=[],mezze=[],mc={},sc={};
+    STATE.cooks.forEach(function(c){var o=calGet(c.id,i);
+      if(o.m==='LIB'&&o.s==='LIB'){liberi.push(c.name);}
+      else if(o.m==='LIB'||o.s==='LIB'){mezze.push(c.name);}
+      if(o.m&&o.m!=='LIB'&&o.m!=='PASS'&&o.m!=='COV')mc[o.m]=1;
+      if(o.s&&o.s!=='LIB'&&o.s!=='PASS'&&o.s!=='COV')sc[o.s]=1;
+    });
+    var scM=STATE.stations.filter(function(s){return !mc[s.id];}).map(function(s){return s.name;});
+    var scS=STATE.stations.filter(function(s){return !sc[s.id];}).map(function(s){return s.name;});
+    ch+='<div class="cday"><b>'+WDAYS[i]+'</b> — Liberi: '+(liberi.length?esc(liberi.join(', ')):'nessuno')+(mezze.length?(' · ½ mezza: '+esc(mezze.join(', '))):'')+'<br><span style="font-size:11px">🌅 scoperte: '+(scM.length?('<span class="badc">'+esc(scM.join(', '))+'</span>'):'<span class="okc">ok</span>')+' · 🌙 scoperte: '+(scS.length?('<span class="badc">'+esc(scS.join(', '))+'</span>'):'<span class="okc">ok</span>')+'</span></div>';
   }
+  ch+='<h3 style="margin-top:14px">Le partite dell\'organigramma</h3><div style="display:flex;flex-wrap:wrap;gap:6px">'+STATE.stations.map(function(s){return '<span style="display:inline-block;background:'+s.color+';color:#fff;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700">'+esc(s.name)+'</span>';}).join('')+'</div>';
   document.getElementById('wcover').innerHTML=ch;
 }
-function wpick(cid,di){
-  WCUR={cid:cid,di:di};var c=cook(cid);
-  var h='<h3>'+esc(c.name)+' — '+WDAYS[di]+'</h3><p class="lab2">Cosa fa questo giorno</p>';
-  h+='<button class="bigb" style="background:#eceff1;color:#607d8b" onclick="wdo(\'L\')">🏖️ Libero / Riposo</button>';
-  h+='<div class="lab2">Oppure lavora in:</div>';
-  STATE.stations.forEach(function(s){
-    h+='<div class="prow"><span class="pn" style="color:'+s.color+'">'+esc(s.name)+'</span>'+
-       '<button class="mini" title="Mattina" onclick="wdo({s:'+q(s.id)+',t:\'m\'})">🌅</button>'+
-       '<button class="mini" title="Cena" onclick="wdo({s:'+q(s.id)+',t:\'c\'})">🌙</button>'+
-       '<button class="mini" title="Tutto il giorno" onclick="wdo({s:'+q(s.id)+',t:\'mc\'})">☀️</button></div>';
-  });
-  h+='<div class="foot"><button class="btn" onclick="wdo(null)">✕ Svuota casella</button><button class="btn p" onclick="closeOv()">Chiudi</button></div>';
+function calGet(cid,d){var w=wkD();var v=(w.cal[cid]&&w.cal[cid][d]);if(!v)return {m:'',s:''};if(typeof v==='string')return {m:v,s:v};return {m:v.m||'',s:v.s||''};}
+function _calLab(v){if(v==='LIB')return ['#607d8b','Libero'];if(v==='PASS')return['#6a1b9a','Pass'];if(v==='COV')return['#00897b','Cop.'];var s=station(v);if(s)return[s.color,s.name];return null;}
+function calCell(o){
+  var lm=_calLab(o.m), ls=_calLab(o.s);
+  if(!lm&&!ls)return '<div class="box"><span style="color:#ccc">+</span></div>';
+  function pill(bg,txt){return '<span style="display:block;background:'+bg+';color:#fff;border-radius:6px;padding:1px 5px;font-size:10px;font-weight:700;white-space:nowrap;margin:1px 0">'+txt+'</span>';}
+  var h='<div class="box">';
+  if(lm)h+=pill(lm[0],'🌅 '+esc(lm[1]));
+  if(ls)h+=pill(ls[0],'🌙 '+esc(ls[1]));
+  if((lm&&!ls)||(ls&&!lm))h+='<span style="font-size:9px;color:#b8860b;font-weight:700">½ mezza</span>';
+  h+='</div>';return h;
+}
+function pickCal(cid,d){
+  var c=cook(cid); if(!c)return; var cur=calGet(cid,d);
+  function grp(turno,cv){
+    var h='<div style="font-weight:800;margin:10px 0 4px">'+(turno==='m'?'🌅 Mattina':'🌙 Sera')+'</div><div class="pick">';
+    [['LIB','🏖️ Libero','#607d8b'],['PASS','🔑 Pass','#6a1b9a'],['COV','🤝 Copertura','#00897b']].forEach(function(o){var on=cv===o[0];h+='<span class="cook" style="'+(on?'background:'+o[2]+';color:#fff;border-color:'+o[2]+';':'')+'" onclick="setT('+q(cid)+','+d+','+q(turno)+','+q(o[0])+')">'+o[1]+'</span>';});
+    STATE.stations.forEach(function(s){var on=cv===s.id;h+='<span class="cook" style="'+(on?'background:'+s.color+';color:#fff;border-color:'+s.color+';':'')+'" onclick="setT('+q(cid)+','+d+','+q(turno)+','+q(s.id)+')"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</span>';});
+    h+='</div>';return h;
+  }
+  var h='<h3 style="color:'+c.color+'">'+esc(c.name)+' — '+WDAYS[d]+'</h3><p class="lab2">Imposta mattina e sera. Mezza giornata = partita in un turno e 🏖️ Libero nell\'altro.</p>';
+  h+=grp('m',cur.m)+grp('s',cur.s);
+  h+='<div class="foot"><button class="btn" onclick="clearCal('+q(cid)+','+d+')">✕ Svuota giorno</button><button class="btn p" onclick="closeOv()">Fatto</button></div>';
   openOv(h);
 }
-function wdo(val){if(!WCUR)return;wSet(WCUR.cid,WCUR.di,val);closeOv();}
-function clearWeek(){if(!confirm('Svuotare tutta questa settimana?'))return;if(STATE.turni)delete STATE.turni[wkKey(WEEK)];save();renderWeek();}
+function setT(cid,d,turno,val){var w=wkD();if(!w.cal[cid])w.cal[cid]={};var cur=w.cal[cid][d];if(typeof cur==='string')cur={m:cur,s:cur};if(!cur||typeof cur!=='object')cur={m:'',s:''};cur[turno]=(cur[turno]===val?'':val);w.cal[cid][d]=cur;save();renderWeek();pickCal(cid,d);}
+function clearCal(cid,d){var w=wkD();if(w.cal[cid])delete w.cal[cid][d];save();renderWeek();pickCal(cid,d);}
+function pickSt(sid,d){
+  var s=station(sid);var cur=stDay(sid,d).slice();
+  var h='<h3 style="color:'+s.color+'">'+esc(s.name)+' — '+WDAYS[d]+'</h3><p class="lab2">Tocca i cuochi che stanno in questa partita questo giorno</p><div class="pick">';
+  STATE.cooks.forEach(function(c){var on=cur.indexOf(c.id)>=0;h+='<span class="cook" style="'+(on?'background:'+c.color+';color:#fff;border-color:'+c.color+';':'')+'" onclick="toggleSt('+q(sid)+','+d+','+q(c.id)+')"><span class="dot" style="background:'+(on?'#fff':c.color)+'"></span>'+esc(c.name)+'</span>';});
+  h+='</div><div class="foot"><button class="btn" onclick="clearSt('+q(sid)+','+d+')">✕ Svuota casella</button><button class="btn p" onclick="closeOv()">Fatto</button></div>';
+  openOv(h);
+}
+function toggleSt(sid,d,cid){var w=wkD();if(!w.st[sid])w.st[sid]={};var a=w.st[sid][d]||[];var i=a.indexOf(cid);if(i>=0)a.splice(i,1);else a.push(cid);w.st[sid][d]=a;save();renderWeek();pickSt(sid,d);}
+function clearSt(sid,d){var w=wkD();if(w.st[sid])delete w.st[sid][d];save();renderWeek();pickSt(sid,d);}
+function pickLib(d){
+  var cur=libDay(d).slice();
+  var h='<h3 style="color:#607d8b">🏖️ Liberi — '+WDAYS[d]+'</h3><p class="lab2">Tocca chi è di riposo questo giorno</p><div class="pick">';
+  STATE.cooks.forEach(function(c){var on=cur.indexOf(c.id)>=0;h+='<span class="cook" style="'+(on?'background:'+c.color+';color:#fff;border-color:'+c.color+';':'')+'" onclick="toggleLib('+d+','+q(c.id)+')"><span class="dot" style="background:'+(on?'#fff':c.color)+'"></span>'+esc(c.name)+'</span>';});
+  h+='</div><div class="foot"><button class="btn" onclick="clearLib('+d+')">✕ Svuota</button><button class="btn p" onclick="closeOv()">Fatto</button></div>';
+  openOv(h);
+}
+function toggleLib(d,cid){var w=wkD();var a=w.lib[d]||[];var i=a.indexOf(cid);if(i>=0)a.splice(i,1);else a.push(cid);w.lib[d]=a;save();renderWeek();pickLib(d);}
+function clearLib(d){var w=wkD();delete w.lib[d];save();renderWeek();pickLib(d);}
+function pickPass(d){var cur=passDay(d).slice();var h='<h3 style="color:#6a1b9a">🔑 Pass — '+WDAYS[d]+'</h3><p class="lab2">Tocca chi è al pass questo giorno</p><div class="pick">';STATE.cooks.forEach(function(c){var on=cur.indexOf(c.id)>=0;h+='<span class="cook" style="'+(on?'background:'+c.color+';color:#fff;border-color:'+c.color+';':'')+'" onclick="togglePass('+d+','+q(c.id)+')"><span class="dot" style="background:'+(on?'#fff':c.color)+'"></span>'+esc(c.name)+'</span>';});h+='</div><div class="foot"><button class="btn" onclick="clearPass('+d+')">✕ Svuota</button><button class="btn p" onclick="closeOv()">Fatto</button></div>';openOv(h);}
+function togglePass(d,cid){var w=wkD();var a=w.pass[d]||[];var i=a.indexOf(cid);if(i>=0)a.splice(i,1);else a.push(cid);w.pass[d]=a;save();renderWeek();pickPass(d);}
+function clearPass(d){var w=wkD();delete w.pass[d];save();renderWeek();pickPass(d);}
+function pickCov(d){var cur=covDay(d).slice();var h='<h3 style="color:#00897b">🤝 Coperture — '+WDAYS[d]+'</h3><p class="lab2">Tocca chi copre questo giorno (chi è libero o fuori partita)</p><div class="pick">';STATE.cooks.forEach(function(c){var on=cur.indexOf(c.id)>=0;h+='<span class="cook" style="'+(on?'background:'+c.color+';color:#fff;border-color:'+c.color+';':'')+'" onclick="toggleCov('+d+','+q(c.id)+')"><span class="dot" style="background:'+(on?'#fff':c.color)+'"></span>'+esc(c.name)+'</span>';});h+='</div><div class="foot"><button class="btn" onclick="clearCov('+d+')">✕ Svuota</button><button class="btn p" onclick="closeOv()">Fatto</button></div>';openOv(h);}
+function toggleCov(d,cid){var w=wkD();var a=w.cov[d]||[];var i=a.indexOf(cid);if(i>=0)a.splice(i,1);else a.push(cid);w.cov[d]=a;save();renderWeek();pickCov(d);}
+function clearCov(d){var w=wkD();delete w.cov[d];save();renderWeek();pickCov(d);}
+function clearWeek(){if(!confirm('Svuotare tutta la settimana tipo?'))return;STATE.settimana={st:{},lib:{},pass:{},cov:{}};save();renderWeek();}
 
 /* ===== Compiti per cuoco (mansionario) ===== */
 function cookTasks(cid){
