@@ -129,10 +129,10 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
 </div>
 
 <div id="ov" onclick="if(event.target===this)closeOv()"><div class="card" id="ovcard"></div></div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 18:05</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 18:25</div>
 
 <script>
-var APP_VER='18/12 18:05';
+var APP_VER='18/12 18:25';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_org'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_org','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 var COLORS=['#2e7d32','#1565c0','#ad1457','#e65100','#6a4c93','#00838f','#8d6e63','#c62828','#558b2f','#4527a0','#546e7a','#ef6c00'];
 var LSKEY='organigramma_cucina_2027';
@@ -388,16 +388,20 @@ function _mapCollect(day,turno){
   return {z:z,note:note,liberi:liberi,colaz:colaz};
 }
 function _box(x,y,w,h,color,title,names,stack){
+  function fit(txt,base,min){var L=(''+txt).replace(/&[a-z]+;/g,'x').length||1;var fs=Math.floor((w-16)/(L*0.60));return Math.max(min,Math.min(base,fs));}
   var s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="'+color+'"/>';
-  s+='<text x="'+(x+w/2)+'" y="'+(y+26)+'" text-anchor="middle" fill="#fff" style="font-weight:500;font-size:15px">'+esc(title)+'</text>';
+  var tfs=fit(title,15,11);
+  s+='<text x="'+(x+w/2)+'" y="'+(y+24)+'" text-anchor="middle" fill="#fff" style="font-weight:500;font-size:'+tfs+'px">'+esc(title)+'</text>';
   var nm=_mapNames(names);
   if(stack){
-    var sy=y+h-12-(nm.length>1?(nm.length-1)*20:0);
+    var lh=19;
+    var sy=y+h-12-(nm.length>1?(nm.length-1)*lh:0);
     if(!nm.length){s+='<text x="'+(x+w/2)+'" y="'+(y+h-14)+'" text-anchor="middle" fill="#ffffff" opacity="0.6" style="font-size:13px">—</text>';}
-    nm.forEach(function(t,i){s+='<text x="'+(x+w/2)+'" y="'+(sy+i*20)+'" text-anchor="middle" fill="#fff" style="font-weight:700;font-size:15px">'+t+'</text>';});
+    nm.forEach(function(t,i){var fs=fit(t,15,10);s+='<text x="'+(x+w/2)+'" y="'+(sy+i*lh)+'" text-anchor="middle" fill="#fff" style="font-weight:700;font-size:'+fs+'px">'+t+'</text>';});
   } else {
     var line=nm.join('  ·  ')||'—';
-    s+='<text x="'+(x+w/2)+'" y="'+(y+h-15)+'" text-anchor="middle" fill="#fff" style="font-weight:700;font-size:13.5px">'+line+'</text>';
+    var fs=fit(line,13.5,10);
+    s+='<text x="'+(x+w/2)+'" y="'+(y+h-15)+'" text-anchor="middle" fill="#fff" style="font-weight:700;font-size:'+fs+'px">'+line+'</text>';
   }
   return s;
 }
