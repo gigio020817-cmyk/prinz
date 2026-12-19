@@ -57,9 +57,9 @@ html.emb header{display:none}
   <div id="daconf"></div>
   <div id="list"></div>
 </div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 14/12 16:45</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 19/12 11:30</div>
 <script>
-var APP_VER='14/12 16:45';
+var APP_VER='19/12 11:30';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ap'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ap','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 const SB="https://hxjxbpifboufolhwawkc.supabase.co",KEY="sb_publishable_Fxh5-b2a7Qtt-Pumw0MrMg_Hpjd2m7Y";
 async function sb(p){
@@ -116,6 +116,23 @@ async function load(){
   try{
     var mi=await sb("kitchen_meta?k=eq.maracqidx&select=v");
     var docs=(mi&&mi[0]&&mi[0].v&&(mi[0].v.items||mi[0].v))||[];
+    /* riallinea l'elenco dai record veri delle bolle (così non resta mai indietro col fornitore/data) */
+    try{
+      var _keys=docs.map(function(it){return it.k;}).filter(Boolean);
+      var _real={};
+      for(var _b=0;_b<_keys.length;_b+=40){
+        var _chunk=_keys.slice(_b,_b+40);
+        var _in='('+_chunk.map(function(k){return '"'+k+'"';}).join(',')+')';
+        var _rows=await sb("kitchen_meta?k=in."+encodeURIComponent(_in)+"&select=k,forn:v->>forn,data:v->>data,importo:v->>importo,sett:v->>sett,cat:v->>cat,imgtype:v->>imgtype");
+        if(Array.isArray(_rows))_rows.forEach(function(r){_real[r.k]=r;});
+      }
+      var _chg=0;
+      docs=docs.map(function(it){var r=_real[it.k];if(!r)return it;var n=Object.assign({},it);
+        if(r.cat)n.cat=r.cat; if(r.forn!=null&&r.forn!=='')n.forn=r.forn; if(r.data!=null&&r.data!=='')n.data=r.data;
+        if(r.importo!=null)n.importo=r.importo; if(r.sett!=null)n.sett=r.sett; if(r.imgtype!=null)n.imgtype=r.imgtype;
+        if(JSON.stringify(n)!==JSON.stringify(it))_chg++; return n;});
+      if(_chg>0){try{await fetch(SB+'/rest/v1/kitchen_meta?on_conflict=k',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{k:'maracqidx',v:{at:Date.now(),items:docs}}])});}catch(e){}}
+    }catch(e){}
     var ym=new Date().toISOString().slice(0,7);
     docs.forEach(function(it){var d=(it.data||it.date||'')+'';var f=(it.forn||'?');if(!d)return;
       if(!HEALTH.byForn[f]||d>HEALTH.byForn[f])HEALTH.byForn[f]=d;
@@ -175,6 +192,7 @@ function alertsHtml(){
   ALERTS=[];
   var groups={},shown=0,acked=0;
   DATA.forEach(function(f){
+    if(/schnitzer|furlan|galloni|demetz/i.test(f.forn||'')) return;
     f.items.forEach(function(x){ if(x.chg===null)return;
       var orto=isOrto(x.d); var soglia=orto?30:8;
       if(x.chg>=soglia){
