@@ -346,7 +346,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='19/12 14:20';
+const APP_VER='19/12 14:45';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -464,6 +464,8 @@ var _OFFREV=[];
 function offUpload(){var inp=document.createElement('input');inp.type='file';inp.accept='application/pdf';inp.onchange=function(){if(inp.files&&inp.files[0])offFile(inp.files[0]);};inp.click();}
 async function _ensurePdfjs(){if(window.pdfjsLib)return;await new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=res;s.onerror=function(){rej('pdfjs');};document.head.appendChild(s);});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
 async function offFile(file){
+  var _box=document.getElementById('offertebox');
+  if(_box){var old=document.getElementById('offstat');if(old)old.remove();_box.insertAdjacentHTML('afterbegin','<div id="offstat" style="background:#fff8e1;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-weight:800;color:#5a4600">⏳ Leggo il PDF… un attimo</div>');}
   try{
     await _ensurePdfjs();
     var buf=await file.arrayBuffer();
@@ -480,10 +482,23 @@ async function offFile(file){
     }
     var forn=_offForn(alltext);
     var valida=_offValida(alltext);
-    var its=_offParse(lines,forn);
-    if(!its.length){alert('Non sono riuscito a leggere offerte da questo PDF. Potrebbe essere una foto/immagine invece di un PDF di testo.');return;}
-    offReview(its,valida,forn);
-  }catch(e){alert('Errore nella lettura del PDF: '+e);}
+    var found=_offParse(lines,forn);
+    var st=document.getElementById('offstat'); if(st)st.remove();
+    if(!found.length){offDiag(lines,forn);return;}
+    offReview(found,valida,forn);
+  }catch(e){var st2=document.getElementById('offstat');if(st2)st2.innerHTML='⚠️ Errore nella lettura del PDF: '+esc(''+e);else alert('Errore nella lettura del PDF: '+e);}
+}
+function offDiag(lines,forn){
+  var sample=(lines||[]).filter(function(l){return l&&l.length>2;}).slice(0,25);
+  var ov=document.getElementById('offrev'); if(ov)ov.remove();
+  ov=document.createElement('div'); ov.id='offrev';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;display:flex;align-items:flex-end;justify-content:center';
+  ov.onclick=function(e){if(e.target===ov)ov.remove();};
+  var h='<div style="background:#fff;width:100%;max-width:560px;max-height:88vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column">';
+  h+='<div style="padding:12px 14px;border-bottom:1px solid #eee"><div style="font-weight:800">⚠️ Non ho riconosciuto le offerte'+(forn?(' ('+esc(forn)+')'):'')+'</div><div style="font-size:12px;color:#777;margin-top:4px">Queste sono le prime righe lette dal PDF. Fanne uno screenshot e mandalo allo chef digitale: così sistemo il lettore per questo fornitore.</div></div>';
+  h+='<div style="overflow:auto;padding:10px 12px;flex:1;font-family:monospace;font-size:11px;white-space:pre-wrap;color:#222">'+(sample.length?sample.map(function(l){return esc(l);}).join('\n'):'(nessun testo letto — forse è una foto/immagine)')+'</div>';
+  h+='<div style="padding:10px 14px;border-top:1px solid #eee"><button onclick="var o=document.getElementById(\'offrev\');if(o)o.remove();" style="width:100%;padding:11px;border:1px solid #ddd;background:#fff;border-radius:10px;font-weight:700">Chiudi</button></div></div>';
+  ov.innerHTML=h; document.body.appendChild(ov);
 }
 function _offForn(t){var names=['Foppa','Gastrofresh','Siebenförcher','Siebenforcher','Capone','IMES','Viviani','Demetz','Galloni','Schnitzer','De Noia','Wolf'];for(var i=0;i<names.length;i++){if(new RegExp(names[i],'i').test(t))return names[i].replace('Siebenforcher','Siebenförcher');}return '';}
 function _offValida(t){var m=t.match(/(\d{1,2}[.\/]\d{1,2}[.\/]?\d{0,4})\s*[—\-–a\.]{1,4}\s*(\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4})/);if(m)return m[2].replace(/\./g,'/');var m2=t.match(/(\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4})/);return m2?m2[1].replace(/\./g,'/'):'';}
@@ -910,7 +925,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 14:20</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 14:45</div>
 <div id="bollamodal"></div>
 </body>
 </html>
