@@ -346,7 +346,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='19/12 12:20';
+const APP_VER='19/12 13:50';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -488,11 +488,29 @@ async function offFile(file){
 function _offForn(t){var names=['Foppa','Gastrofresh','Siebenförcher','Siebenforcher','Capone','IMES','Viviani','Demetz','Galloni','Schnitzer','De Noia','Wolf'];for(var i=0;i<names.length;i++){if(new RegExp(names[i],'i').test(t))return names[i].replace('Siebenforcher','Siebenförcher');}return '';}
 function _offValida(t){var m=t.match(/(\d{1,2}[.\/]\d{1,2}[.\/]?\d{0,4})\s*[—\-–a\.]{1,4}\s*(\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4})/);if(m)return m[2].replace(/\./g,'/');var m2=t.match(/(\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4})/);return m2?m2[1].replace(/\./g,'/'):'';}
 function _offParse(lines,forn){
-  var items=[], sez='';
-  lines.forEach(function(l){
-    if(!/€/.test(l) && /^[A-ZÀ-Ù0-9 \/'’.\-]{4,42}$/.test(l) && !/^CODICE/i.test(l) && !/^VALIDO/i.test(l) && !/^FINO/i.test(l) && !/PREZZO/i.test(l)){sez=l.replace(/\s+/g,' ').trim();return;}
-    var m=l.match(/^([A-Z]{2}\d{2}[A-Z])\s+(.+?)\s+(KG|NR|PZ|CT|LT)\.?\s*€?\s*([0-9]+[.,][0-9]{2})\b/i);
-    if(m){items.push({codice:m[1],prod:m[2].replace(/\s+/g,' ').trim(),u:m[3].toLowerCase(),prezzo:parseFloat(m[4].replace(',','.')),forn:forn,sez:sez});}
+  var items=[], sez='', U='KG|PZ|NR|CT|LT', CF=/^[A-Z]{2}\d{2}[A-Z]$/;
+  lines.forEach(function(raw){
+    var l=(raw||'').replace(/\s+/g,' ').trim(); if(!l) return;
+    var mA=l.match(new RegExp('([0-9]{1,4}[.,][0-9]{2})\\s*€?\\s*/?\\s*('+U+')\\b\\.?\\s*$','i'));  /* prezzo poi unità (Siebenförcher, Gastrofresh) */
+    var mB=l.match(new RegExp('\\b('+U+')\\.?\\s*€?\\s*([0-9]{1,4}[.,][0-9]{2})\\s*$','i')); /* unità poi € prezzo (Foppa) */
+    if(!mA&&!mB){
+      if(/^[A-ZÀ-Ù'’ \/\.\-]{3,32}$/.test(l) && !/(CODICE|PREZZO|DESCRIZIONE|VALID|FINO|OFFERT|UNIT)/i.test(l)) sez=l.replace(/[.\s]+$/,'').trim();
+      return;
+    }
+    var prezzo, un, head;
+    if(mA){prezzo=mA[1];un=mA[2];head=l.slice(0,mA.index).trim();}
+    else {un=mB[1];prezzo=mB[2];head=l.slice(0,mB.index).trim();}
+    var toks=head.split(' '), ci=-1, code='';
+    for(var i=0;i<toks.length;i++){if(/^\d{4,6}$/.test(toks[i])||CF.test(toks[i])){ci=i;code=toks[i];break;}}
+    if(ci<0) return;
+    var pre=toks.slice(0,ci).join(' ').trim();
+    if(pre && /^[A-ZÀ-Ù'’ \/]{3,}$/.test(pre)) sez=pre;
+    var desc=toks.slice(ci+1).join(' ');
+    desc=desc.replace(/\b(QUALIT[ÀA] EXTRA|OCCASIONE|PREZZO SPECIALE|REGIONALE|NOVIT[ÀA])\b/ig,'');
+    desc=desc.replace(/\b1 (pz|conf\.?|ct|secchio|secch\.)\b.*$/i,'');
+    desc=desc.replace(/\s+/g,' ').replace(/^[·\-–\s]+|[·\-–\s]+$/g,'').trim();
+    if(!desc||desc.length<3) return;
+    items.push({codice:code,prod:desc,u:un.toLowerCase(),prezzo:parseFloat((''+prezzo).replace(',','.')),forn:forn,sez:sez});
   });
   return items;
 }
@@ -892,7 +910,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 12:20</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 13:50</div>
 <div id="bollamodal"></div>
 </body>
 </html>
