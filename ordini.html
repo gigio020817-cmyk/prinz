@@ -346,7 +346,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='19/12 13:50';
+const APP_VER='19/12 14:20';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -471,12 +471,12 @@ async function offFile(file){
     var lines=[], alltext='';
     for(var p=1;p<=pdf.numPages;p++){
       var page=await pdf.getPage(p); var tc=await page.getTextContent();
-      var rows={};
-      tc.items.forEach(function(it){var y=Math.round(it.transform[5]);var x=it.transform[4];(rows[y]=rows[y]||[]).push({x:x,s:it.str});});
-      Object.keys(rows).map(Number).sort(function(a,b){return b-a;}).forEach(function(y){
-        var ln=rows[y].sort(function(a,b){return a.x-b.x;}).map(function(o){return o.s;}).join(' ').replace(/\s+/g,' ').trim();
-        if(ln){lines.push(ln);alltext+=ln+'\n';}
-      });
+      var its=tc.items.map(function(it){return {x:it.transform[4],y:it.transform[5],s:it.str};}).filter(function(o){return o.s&&o.s.trim()!=='';});
+      its.sort(function(a,b){return (b.y-a.y)||(a.x-b.x);});
+      function _flush(cur){if(!cur||!cur.length)return;var ln=cur.sort(function(a,b){return a.x-b.x;}).map(function(z){return z.s;}).join(' ').replace(/\s+/g,' ').trim();if(ln){lines.push(ln);alltext+=ln+'\n';}}
+      var cur=null,cy=null;
+      its.forEach(function(o){if(cur===null||Math.abs(o.y-cy)>3.5){_flush(cur);cur=[];cy=o.y;}cur.push(o);});
+      _flush(cur);
     }
     var forn=_offForn(alltext);
     var valida=_offValida(alltext);
@@ -910,7 +910,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 13:50</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 14:20</div>
 <div id="bollamodal"></div>
 </body>
 </html>
