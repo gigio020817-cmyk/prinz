@@ -346,7 +346,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='16/12 21:40';
+const APP_VER='19/12 12:20';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -424,11 +424,16 @@ async function loadOfferte(){try{var r=await sb('kitchen_meta?k=eq.offerte_setti
 function renderOfferte(){
   var box=document.getElementById('offertebox');if(!box)return;
   var items=(OFFERTE&&OFFERTE.items)||[];
-  if(!items.length){box.innerHTML='';return;}
   var open=(localStorage.getItem('off_open')!=='0');
-  var val=OFFERTE.valida_al?(' · valide fino al '+esc(OFFERTE.valida_al)):'';
+  var val=(OFFERTE&&OFFERTE.valida_al)?(' · valide fino al '+esc(OFFERTE.valida_al)):'';
   var h='<div style="background:var(--paper);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)">';
-  h+='<div onclick="toggleOff()" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer"><div style="font-weight:800;color:#5a4600">💡 Offerte della settimana <span style="font-weight:600;color:var(--muted);font-size:12px">'+val+'</span></div><div style="color:var(--gold);font-weight:800">'+(open?'▾':'▸')+'</div></div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">';
+  h+='<div onclick="toggleOff()" style="flex:1;min-width:0;cursor:pointer;font-weight:800;color:#5a4600">💡 Offerte della settimana <span style="font-weight:600;color:var(--muted);font-size:12px">'+val+'</span></div>';
+  h+='<button onclick="offUpload()" style="background:#fff;border:1px solid var(--gold);border-radius:9px;padding:6px 9px;font-weight:800;font-size:12px;color:#5a4600;cursor:pointer;white-space:nowrap;flex:none">📎 Carica PDF</button>';
+  if(items.length)h+='<button onclick="offClear()" title="Svuota le offerte" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:13px;cursor:pointer;flex:none">🗑</button>';
+  h+='<div onclick="toggleOff()" style="color:var(--gold);font-weight:800;cursor:pointer;flex:none">'+(open?'▾':'▸')+'</div>';
+  h+='</div>';
+  if(!items.length){h+='<div style="font-size:12px;color:var(--muted);margin-top:8px">Nessuna offerta. Premi <b>📎 Carica PDF</b> per leggere il listino offerte del fornitore (il PDF ricevuto via WhatsApp/email).</div></div>';box.innerHTML=h;return;}
   if(open){
     h+='<div style="font-size:12px;color:var(--muted);margin:4px 0 8px">Scegli unità e quantità, poi «＋ in ordine»: va al fornitore in offerta (solo questa settimana, non cambia gli abbinamenti fissi). Dopo si sbarra in rosso.</div>';
     items.forEach(function(it,i){
@@ -453,6 +458,95 @@ function renderOfferte(){
   }
   h+='</div>';
   box.innerHTML=h;
+}
+/* --- Carica offerte da PDF --- */
+var _OFFREV=[];
+function offUpload(){var inp=document.createElement('input');inp.type='file';inp.accept='application/pdf';inp.onchange=function(){if(inp.files&&inp.files[0])offFile(inp.files[0]);};inp.click();}
+async function _ensurePdfjs(){if(window.pdfjsLib)return;await new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=res;s.onerror=function(){rej('pdfjs');};document.head.appendChild(s);});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+async function offFile(file){
+  try{
+    await _ensurePdfjs();
+    var buf=await file.arrayBuffer();
+    var pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    var lines=[], alltext='';
+    for(var p=1;p<=pdf.numPages;p++){
+      var page=await pdf.getPage(p); var tc=await page.getTextContent();
+      var rows={};
+      tc.items.forEach(function(it){var y=Math.round(it.transform[5]);var x=it.transform[4];(rows[y]=rows[y]||[]).push({x:x,s:it.str});});
+      Object.keys(rows).map(Number).sort(function(a,b){return b-a;}).forEach(function(y){
+        var ln=rows[y].sort(function(a,b){return a.x-b.x;}).map(function(o){return o.s;}).join(' ').replace(/\s+/g,' ').trim();
+        if(ln){lines.push(ln);alltext+=ln+'\n';}
+      });
+    }
+    var forn=_offForn(alltext);
+    var valida=_offValida(alltext);
+    var its=_offParse(lines,forn);
+    if(!its.length){alert('Non sono riuscito a leggere offerte da questo PDF. Potrebbe essere una foto/immagine invece di un PDF di testo.');return;}
+    offReview(its,valida,forn);
+  }catch(e){alert('Errore nella lettura del PDF: '+e);}
+}
+function _offForn(t){var names=['Foppa','Gastrofresh','Siebenförcher','Siebenforcher','Capone','IMES','Viviani','Demetz','Galloni','Schnitzer','De Noia','Wolf'];for(var i=0;i<names.length;i++){if(new RegExp(names[i],'i').test(t))return names[i].replace('Siebenforcher','Siebenförcher');}return '';}
+function _offValida(t){var m=t.match(/(\d{1,2}[.\/]\d{1,2}[.\/]?\d{0,4})\s*[—\-–a\.]{1,4}\s*(\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4})/);if(m)return m[2].replace(/\./g,'/');var m2=t.match(/(\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4})/);return m2?m2[1].replace(/\./g,'/'):'';}
+function _offParse(lines,forn){
+  var items=[], sez='';
+  lines.forEach(function(l){
+    if(!/€/.test(l) && /^[A-ZÀ-Ù0-9 \/'’.\-]{4,42}$/.test(l) && !/^CODICE/i.test(l) && !/^VALIDO/i.test(l) && !/^FINO/i.test(l) && !/PREZZO/i.test(l)){sez=l.replace(/\s+/g,' ').trim();return;}
+    var m=l.match(/^([A-Z]{2}\d{2}[A-Z])\s+(.+?)\s+(KG|NR|PZ|CT|LT)\.?\s*€?\s*([0-9]+[.,][0-9]{2})\b/i);
+    if(m){items.push({codice:m[1],prod:m[2].replace(/\s+/g,' ').trim(),u:m[3].toLowerCase(),prezzo:parseFloat(m[4].replace(',','.')),forn:forn,sez:sez});}
+  });
+  return items;
+}
+function offReview(items,valida,forn){
+  _OFFREV=items.slice();
+  var ov=document.getElementById('offrev'); if(ov)ov.remove();
+  ov=document.createElement('div'); ov.id='offrev';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;display:flex;align-items:flex-end;justify-content:center';
+  ov.onclick=function(e){if(e.target===ov)ov.remove();};
+  var h='<div style="background:#fff;width:100%;max-width:560px;max-height:88vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column">';
+  h+='<div style="padding:12px 14px;border-bottom:1px solid #eee">';
+  h+='<div style="font-weight:800;font-size:16px">📎 Offerte lette dal PDF <span id="offrn" style="font-weight:600;color:#888;font-size:13px"></span></div>';
+  h+='<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">';
+  h+='<label style="font-size:12px;color:#777">Fornitore</label><input id="offrf" value="'+esc(forn)+'" style="flex:1;min-width:110px;padding:7px;border:1px solid #ddd;border-radius:8px">';
+  h+='<label style="font-size:12px;color:#777">Valide fino al</label><input id="offrv" value="'+esc(valida)+'" placeholder="gg/mm" style="width:96px;padding:7px;border:1px solid #ddd;border-radius:8px">';
+  h+='</div><div style="font-size:12px;color:#777;margin-top:6px">Togli con ✗ quelle che non ti interessano, poi Salva.</div></div>';
+  h+='<div id="offrlist" style="overflow:auto;padding:4px 10px;flex:1"></div>';
+  h+='<div style="padding:10px 14px;border-top:1px solid #eee;display:flex;gap:8px">';
+  h+='<button onclick="var o=document.getElementById(\'offrev\');if(o)o.remove();" style="flex:1;padding:11px;border:1px solid #ddd;background:#fff;border-radius:10px;font-weight:700">Annulla</button>';
+  h+='<button onclick="offSave()" style="flex:2;padding:11px;border:0;background:var(--gold);color:#1a1400;border-radius:10px;font-weight:800">Salva offerte</button>';
+  h+='</div></div>';
+  ov.innerHTML=h; document.body.appendChild(ov);
+  offRevRender();
+}
+function offRevRender(){
+  var box=document.getElementById('offrlist'); if(!box)return;
+  var cnt=document.getElementById('offrn'); if(cnt)cnt.textContent='· '+_OFFREV.length;
+  var sez='', h='';
+  _OFFREV.forEach(function(it,i){
+    if(it.sez&&it.sez!==sez){sez=it.sez;h+='<div style="font-weight:800;font-size:12px;color:#5a4600;margin:10px 0 2px">'+esc(sez)+'</div>';}
+    h+='<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #f0f0f0">';
+    h+='<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13.5px">'+esc(it.prod)+'</div><div style="font-size:12px;color:#1e7a46;font-weight:700">€ '+((''+it.prezzo).replace('.',','))+' / '+esc((it.u||'').toUpperCase())+'</div></div>';
+    h+='<button onclick="offRevDel('+i+')" style="background:#fff;border:1px solid #e0c0c0;color:#c0392b;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;flex:none">✗</button>';
+    h+='</div>';
+  });
+  if(!_OFFREV.length)h='<div style="color:#999;padding:16px;text-align:center">Nessuna offerta selezionata.</div>';
+  box.innerHTML=h;
+}
+function offRevDel(i){_OFFREV.splice(i,1);offRevRender();}
+async function offSave(){
+  var forn=(document.getElementById('offrf')||{}).value||'';
+  var valida=(document.getElementById('offrv')||{}).value||'';
+  var items=_OFFREV.map(function(it){return {prod:it.prod,forn:it.forn||forn,prezzo:it.prezzo,u:it.u,sez:it.sez,codice:it.codice};});
+  var v={items:items,valida_al:valida,forn:forn,at:Date.now()};
+  try{
+    await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'offerte_settimana',v:v})});
+    OFFERTE=v; var o=document.getElementById('offrev'); if(o)o.remove();
+    renderOfferte(); alert('Offerte salvate: '+items.length);
+  }catch(e){alert('Errore nel salvataggio: '+e);}
+}
+async function offClear(){
+  if(!confirm('Svuotare tutte le offerte della settimana?'))return;
+  var v={items:[],valida_al:'',at:Date.now()};
+  try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'offerte_settimana',v:v})});OFFERTE=v;renderOfferte();}catch(e){alert('Errore: '+e);}
 }
 function toggleOff(){localStorage.setItem('off_open',(localStorage.getItem('off_open')==='0')?'1':'0');renderOfferte();}
 function offKey(it){return ((OFFERTE&&OFFERTE.valida_dal)||'w')+'|'+(it.prod||'')+'|'+(it.forn||'');}
@@ -798,7 +892,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 16/12 21:40</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 12:20</div>
 <div id="bollamodal"></div>
 </body>
 </html>
