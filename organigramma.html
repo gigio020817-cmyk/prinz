@@ -103,6 +103,7 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
     <button id="mOrg" class="on" onclick="setMode('org')">👥 Organigramma</button>
     <button id="mWeek" onclick="setMode('week')">📅 Settimana</button>
     <button id="mMap" onclick="setMode('map')">🍳 Mappa cucina</button>
+    <button id="mCola" onclick="setMode('cola')">☕ Colazione</button>
   </div>
   <div id="viewOrg">
     <div class="sec-t">I cuochi — toccane uno per cambiarlo nome/colore o eliminarlo</div>
@@ -126,13 +127,18 @@ header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
     <div id="mapctrl" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0"></div>
     <div id="mapsvg"></div>
   </div>
+  <div id="viewCola" style="display:none">
+    <div class="wkbar"><span class="wklab">☕ Colazione · buffet, news della settimana e ricette</span></div>
+    <div class="hint">Tocca una voce per modificarla, usa <b>＋</b> per aggiungere o togliere. Si salva da solo. Base presa dal foglio «Colazioni» 2026.</div>
+    <div id="colabox"></div>
+  </div>
 </div>
 
 <div id="ov" onclick="if(event.target===this)closeOv()"><div class="card" id="ovcard"></div></div>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 18/12 18:25</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;pointer-events:none">v 19/12 13:00</div>
 
 <script>
-var APP_VER='18/12 18:25';
+var APP_VER='19/12 13:00';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_org'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_org','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 var COLORS=['#2e7d32','#1565c0','#ad1457','#e65100','#6a4c93','#00838f','#8d6e63','#c62828','#558b2f','#4527a0','#546e7a','#ef6c00'];
 var LSKEY='organigramma_cucina_2027';
@@ -312,11 +318,14 @@ function setMode(m){
   document.getElementById('viewOrg').style.display=(m==='org')?'':'none';
   document.getElementById('viewWeek').style.display=(m==='week')?'':'none';
   document.getElementById('viewMap').style.display=(m==='map')?'':'none';
+  document.getElementById('viewCola').style.display=(m==='cola')?'':'none';
   document.getElementById('mOrg').classList.toggle('on',m==='org');
   document.getElementById('mWeek').classList.toggle('on',m==='week');
   document.getElementById('mMap').classList.toggle('on',m==='map');
+  document.getElementById('mCola').classList.toggle('on',m==='cola');
   if(m==='week') renderWeek();
   if(m==='map') renderMap();
+  if(m==='cola') renderColazione();
 }
 function wkD(){if(!STATE.settimana)STATE.settimana={st:{},lib:{}};if(!STATE.settimana.st)STATE.settimana.st={};if(!STATE.settimana.lib)STATE.settimana.lib={};if(!STATE.settimana.pass)STATE.settimana.pass={};if(!STATE.settimana.cov)STATE.settimana.cov={};if(!STATE.settimana.cal)STATE.settimana.cal={};return STATE.settimana;}
 function stDay(sid,d){var w=wkD();return (w.st[sid]&&w.st[sid][d])||[];}
@@ -536,6 +545,84 @@ function waCompiti(cid){
   sec('🌅 MATTINA',t.m);sec('🌙 CENA / SERA',t.c);
   window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(L.join('\n')),'_blank');
 }
+/* ===== COLAZIONE (buffet + news + ricette) ===== */
+var DEFAULT_COLAZIONE={
+ sezioni:[
+  {titolo:'🍰 Torte da esporre',nota:'3–4 torte più 2 di riserva, farle ruotare. Vita max 4 giorni; sotto la metà si possono ritagliare e riposizionare. Sempre belle, fresche e rotonde.',items:[
+   {nome:'Torta marmor',nota:'glassare col cioccolato + granella di zucchero'},
+   {nome:'Torta carote e arancia',nota:'glassa bianca aromatizzata all\'arancia'},
+   {nome:'Linzertorte ai lamponi'},
+   {nome:'Linzertorte alle mele',nota:'stessa base della linzer; decidere composta o fresco'},
+   {nome:'Torta della nonna'},
+   {nome:'Sbrisolona al cioccolato'},
+   {nome:'Brownies nocciole e cioccolato',nota:'a ventaglio nel piatto da portata'}
+  ]},
+  {titolo:'🍓 Marmellate',nota:'tutte le nostre variazioni (non vanno a male, bello avere più varianti)',items:[
+   {nome:'Fragola'},{nome:'Lampone e vaniglia'},{nome:'Albicocca'},{nome:'Pesca e rosmarino'},{nome:'Mela e cannella'}
+  ]},
+  {titolo:'🧀 Vassoi formaggi e salumi',items:[
+   {nome:'Prosciutto cotto Praga'},{nome:'Prosciutto di tacchino arrosto al forno'},{nome:'Speck altoatesino'},{nome:'Salame ungherese'},{nome:'Edamer e Emmenthal a fette'}
+  ]},
+  {titolo:'➕ Extra sempre sul buffet (da ricaricare)',items:[
+   {nome:'Mozzarella caprese'},{nome:'Formaggio di malga a pezzi grossi con noci e miele'},{nome:'Carne salada, speck a fette grosse, mini schüttelbrot'},{nome:'Cetrioli sottaceto, pomodorini secchi, pomodori freschi'},{nome:'Ricotta fresca, caprino alle erbe / piccante / naturale'},{nome:'Kaminwurst di maiale e di cervo'}
+  ]},
+  {titolo:'🥖 Il nostro pane',items:[
+   {nome:'Panino bianco'},{nome:'Pane Paarl'},{nome:'Pane baguette lungo'},{nome:'Pane ai 5 cereali lungo'},{nome:'Vegipan'},{nome:'Actipan'},{nome:'Pan goccioli al cioccolato',nota:'da aggiungere'},{nome:'Pane proteico',nota:'da aggiungere'}
+  ]},
+  {titolo:'🥐 Brioche e dolci (comprati)',items:[
+   {nome:'Jolly brioche classica'},{nome:'Mini krapfen al cioccolato'},{nome:'Mini wafel'},{nome:'Mini strudelino'},{nome:'Brioche integrale'},{nome:'Brioche vegana ripiena frutti rossi'},{nome:'Scudo alla nocciola'}
+  ]}
+ ],
+ news:{Lun:'Porchetta di maiale arrosto',Mar:'Budino di avena e cioccolato',Mer:'Yogurt greco, crumble di avena; crema di banane e burro di arachidi',Gio:'Bretzel mini con würstel bianco e senape',Ven:'Macedonia di frutta fresca',Sab:'Pastrami di manzo in agrodolce',Dom:'Chia, latte di mandorla e composta di bosco'},
+ ricette:[
+  {titolo:'Base chia',testo:'Budino: 1 l liquido + 70 g chia · Cremosa: 1 l + 60 g · Compatta: 1 l + 100 g'},
+  {titolo:'Budino latte d\'avena e cioccolato',testo:'1 l latte d\'avena · 90 g amido di mais · 160 g zucchero · 80 g cacao amaro + 40 g cioccolato fondente · 1 pz sale.\nMescolare, aggiungere il latte piano piano, addensare sul fuoco.'},
+  {titolo:'Sciroppo per macedonia',testo:'70% acqua + 30% zucchero'},
+  {titolo:'Acqua aromatizzata — limone e menta',testo:'5 l acqua + 2 limoni a fette + 200 g menta'},
+  {titolo:'Acqua aromatizzata — arancia, ananas e zenzero',testo:'5 l acqua + 1 arancia a fette + 300 g ananas a dadi + 30 g zenzero a fettine'},
+  {titolo:'Acqua aromatizzata — frutti rossi e limone',testo:'5 l acqua + 250 g frutti di bosco + 1 limone'}
+ ],
+ nota_sala:'Porzioni giornaliere un po\' abbondanti così non mancano; rimetterle in più orari durante la colazione, così il cliente non resta senza. Quello che avanza dal giorno prima si può aggiungere il giorno dopo, oppure darlo al personale.'
+};
+function colaD(){ if(!STATE.colazione){STATE.colazione=JSON.parse(JSON.stringify(DEFAULT_COLAZIONE));(STATE.colazione.sezioni||[]).forEach(function(s){s.id=uid('cz');});save();} (STATE.colazione.sezioni||[]).forEach(function(s){if(!s.id)s.id=uid('cz');}); return STATE.colazione; }
+function renderColazione(){
+  var C=colaD(); var box=document.getElementById('colabox'); if(!box)return; var h='';
+  (C.sezioni||[]).forEach(function(s){
+    h+='<div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px">';
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-weight:800;font-size:15px">'+esc(s.titolo)+'</div><button class="btn" onclick="colaEditSez('+q(s.id)+')">✎</button></div>';
+    if(s.nota)h+='<div style="font-size:12px;color:var(--muted);margin:3px 0 4px;font-style:italic">'+esc(s.nota)+'</div>';
+    (s.items||[]).forEach(function(it,idx){
+      h+='<div onclick="colaEditItem('+q(s.id)+','+idx+')" style="cursor:pointer;padding:6px 0;border-top:1px solid #f2f2f2;display:flex;gap:8px"><div style="flex:1"><div style="font-weight:600;font-size:13.5px">'+esc(it.nome)+'</div>'+(it.nota?'<div style="font-size:12px;color:var(--muted)">'+esc(it.nota)+'</div>':'')+'</div><div style="color:#ccc">✎</div></div>';
+    });
+    h+='<button class="btn" style="margin-top:6px" onclick="colaAddItem('+q(s.id)+')">＋ aggiungi</button></div>';
+  });
+  h+='<button class="btn p" onclick="colaAddSez()">＋ Aggiungi sezione</button>';
+  h+='<h3 style="margin:18px 0 6px">📅 News della settimana</h3><div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 12px">';
+  ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].forEach(function(d){var t=(C.news&&C.news[d])||'';h+='<div onclick="colaEditNews('+q(d)+')" style="cursor:pointer;display:flex;gap:10px;padding:8px 0;border-top:1px solid #f2f2f2"><div style="font-weight:800;width:42px;color:#5a4600">'+d+'</div><div style="flex:1;font-size:13.5px">'+(t?esc(t):'<span style="color:#bbb">—</span>')+'</div><div style="color:#ccc">✎</div></div>';});
+  h+='</div>';
+  h+='<h3 style="margin:18px 0 6px">📖 Ricette utili</h3>';
+  (C.ricette||[]).forEach(function(r,idx){h+='<div onclick="colaEditRic('+idx+')" style="cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px"><div style="font-weight:800;font-size:14px">'+esc(r.titolo)+' <span style="color:#ccc;font-weight:600;font-size:12px">✎</span></div><div style="font-size:13px;color:#444;margin-top:3px;white-space:pre-wrap">'+esc(r.testo)+'</div></div>';});
+  h+='<button class="btn" onclick="colaAddRic()">＋ Aggiungi ricetta</button>';
+  h+='<h3 style="margin:18px 0 6px">📝 Nota per la sala / servizio</h3><div onclick="colaEditNotaSala()" style="cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:#444;white-space:pre-wrap">'+(C.nota_sala?esc(C.nota_sala):'<span style="color:#bbb">tocca per scrivere…</span>')+' <span style="color:#ccc">✎</span></div>';
+  box.innerHTML=h;
+}
+function _cz(id){return (STATE.colazione.sezioni||[]).filter(function(x){return x.id===id;})[0];}
+function colaEditSez(id){var s=_cz(id);if(!s)return;openOv('<h3>Sezione</h3><input id="czt" value="'+esc(s.titolo)+'" placeholder="Titolo"><div class="lab2" style="margin-top:8px">Nota (facoltativa)</div><textarea id="czn">'+esc(s.nota||'')+'</textarea><div class="foot"><button class="btn" onclick="colaDelSez('+q(id)+')">🗑 Elimina</button><button class="btn p" onclick="colaSaveSez('+q(id)+')">Salva</button></div>');}
+function colaSaveSez(id){var s=_cz(id);if(!s)return;s.titolo=(document.getElementById('czt').value||'').trim()||s.titolo;s.nota=(document.getElementById('czn').value||'').trim();save();renderColazione();closeOv();}
+function colaDelSez(id){if(!confirm('Eliminare la sezione?'))return;STATE.colazione.sezioni=STATE.colazione.sezioni.filter(function(x){return x.id!==id;});save();renderColazione();closeOv();}
+function colaAddSez(){STATE.colazione.sezioni.push({id:uid('cz'),titolo:'Nuova sezione',nota:'',items:[]});save();renderColazione();}
+function colaEditItem(sid,idx){var s=_cz(sid);if(!s)return;var it=s.items[idx]||{};openOv('<h3>Voce</h3><input id="cin" value="'+esc(it.nome||'')+'" placeholder="Nome"><div class="lab2" style="margin-top:8px">Nota (facoltativa)</div><textarea id="cino">'+esc(it.nota||'')+'</textarea><div class="foot"><button class="btn" onclick="colaDelItem('+q(sid)+','+idx+')">🗑 Elimina</button><button class="btn p" onclick="colaSaveItem('+q(sid)+','+idx+')">Salva</button></div>');}
+function colaSaveItem(sid,idx){var s=_cz(sid);if(!s)return;var nome=(document.getElementById('cin').value||'').trim();if(!nome){colaDelItem(sid,idx);return;}s.items[idx]={nome:nome,nota:(document.getElementById('cino').value||'').trim()};save();renderColazione();closeOv();}
+function colaDelItem(sid,idx){var s=_cz(sid);if(!s)return;s.items.splice(idx,1);save();renderColazione();closeOv();}
+function colaAddItem(sid){var s=_cz(sid);if(!s)return;s.items.push({nome:'',nota:''});save();colaEditItem(sid,s.items.length-1);}
+function colaEditNews(d){var t=(STATE.colazione.news&&STATE.colazione.news[d])||'';openOv('<h3>News '+d+'</h3><textarea id="cnw" style="min-height:90px">'+esc(t)+'</textarea><div class="foot"><button class="btn p" onclick="colaSaveNews('+q(d)+')">Salva</button></div>');}
+function colaSaveNews(d){STATE.colazione.news=STATE.colazione.news||{};STATE.colazione.news[d]=(document.getElementById('cnw').value||'').trim();save();renderColazione();closeOv();}
+function colaEditRic(idx){var r=(STATE.colazione.ricette||[])[idx]||{};openOv('<h3>Ricetta</h3><input id="crt" value="'+esc(r.titolo||'')+'" placeholder="Titolo"><div class="lab2" style="margin-top:8px">Testo</div><textarea id="crx" style="min-height:120px">'+esc(r.testo||'')+'</textarea><div class="foot"><button class="btn" onclick="colaDelRic('+idx+')">🗑 Elimina</button><button class="btn p" onclick="colaSaveRic('+idx+')">Salva</button></div>');}
+function colaSaveRic(idx){STATE.colazione.ricette=STATE.colazione.ricette||[];var tit=(document.getElementById('crt').value||'').trim();if(!tit){colaDelRic(idx);return;}STATE.colazione.ricette[idx]={titolo:tit,testo:(document.getElementById('crx').value||'').trim()};save();renderColazione();closeOv();}
+function colaDelRic(idx){if(STATE.colazione.ricette)STATE.colazione.ricette.splice(idx,1);save();renderColazione();closeOv();}
+function colaAddRic(){STATE.colazione.ricette=STATE.colazione.ricette||[];STATE.colazione.ricette.push({titolo:'',testo:''});save();colaEditRic(STATE.colazione.ricette.length-1);}
+function colaEditNotaSala(){openOv('<h3>Nota sala / servizio</h3><textarea id="cns" style="min-height:120px">'+esc(STATE.colazione.nota_sala||'')+'</textarea><div class="foot"><button class="btn p" onclick="colaSaveNotaSala()">Salva</button></div>');}
+function colaSaveNotaSala(){STATE.colazione.nota_sala=(document.getElementById('cns').value||'').trim();save();renderColazione();closeOv();}
 function openOv(html){document.getElementById('ovcard').innerHTML=html;document.getElementById('ov').classList.add('on');}
 function closeOv(){document.getElementById('ov').classList.remove('on');CUR=null;}
 
