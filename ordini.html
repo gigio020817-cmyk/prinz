@@ -346,7 +346,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='19/12 14:45';
+const APP_VER='19/12 15:10';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -446,6 +446,7 @@ function renderOfferte(){
       if(it.usual)h+='<div style="font-size:11.5px;color:var(--muted)">di solito € '+(''+it.usual).replace('.',',')+(it.nota?(' · '+esc(it.nota)):'')+'</div>';
       else if(it.nota)h+='<div style="font-size:11.5px;color:var(--muted)">'+esc(it.nota)+'</div>';
       h+='</div>';
+      h+='<button onclick="offDelItem('+i+')" title="Togli questa offerta" style="background:#fff;border:1px solid #e6cfcf;color:#c0392b;border-radius:8px;padding:6px 8px;font-weight:800;cursor:pointer;flex:none">✕</button>';
       if(done){
         h+='<div style="text-align:right;flex:none"><div style="color:#c0392b;font-weight:800;font-size:12.5px">✓ in ordine</div><span onclick="unmarkOffer('+i+')" style="font-size:11.5px;color:var(--muted);text-decoration:underline;cursor:pointer">annulla</span></div>';
       } else {
@@ -461,7 +462,8 @@ function renderOfferte(){
 }
 /* --- Carica offerte da PDF --- */
 var _OFFREV=[];
-function offUpload(){var inp=document.createElement('input');inp.type='file';inp.accept='application/pdf';inp.onchange=function(){if(inp.files&&inp.files[0])offFile(inp.files[0]);};inp.click();}
+function offUpload(){var inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf';inp.style.position='fixed';inp.style.left='-9999px';inp.style.top='0';inp.onchange=function(){var f=inp.files&&inp.files[0];if(f)offFile(f);setTimeout(function(){try{inp.remove();}catch(e){}},800);};document.body.appendChild(inp);inp.click();}
+async function offDelItem(i){if(!OFFERTE||!OFFERTE.items||i<0||i>=OFFERTE.items.length)return;if(!confirm('Togliere questa offerta?'))return;OFFERTE.items.splice(i,1);try{await sb('kitchen_meta?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k:'offerte_settimana',v:OFFERTE})});}catch(e){}renderOfferte();}
 async function _ensurePdfjs(){if(window.pdfjsLib)return;await new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=res;s.onerror=function(){rej('pdfjs');};document.head.appendChild(s);});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
 async function offFile(file){
   var _box=document.getElementById('offertebox');
@@ -925,7 +927,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 14:45</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 15:10</div>
 <div id="bollamodal"></div>
 </body>
 </html>
