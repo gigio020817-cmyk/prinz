@@ -346,7 +346,7 @@ async function tryUnlock(password,fromStore){
 }
 document.getElementById('enter').onclick=()=>tryUnlock(pw.value,false);
 pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock(pw.value,false)});
-const APP_VER='19/12 15:10';
+const APP_VER='27/12 11:00';
 (async function selfUpdate(){try{if(sessionStorage.getItem('upd_ordini'))return;var r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;var t=await r.text();var m=t.match(/>v (\d\d\/\d\d \d\d:\d\d)</);var latest=m&&m[1];if(latest&&latest!==APP_VER){sessionStorage.setItem('upd_ordini','1');location.replace(location.pathname+'?v='+Date.now());}}catch(e){}})();
 (function(){if(!window.crypto||!crypto.subtle){err.textContent="Apri l'app dal sito (https).";return;}
   try{if(localStorage.getItem('pr_av_ordini')!=='28/06 22:15'){localStorage.removeItem('ord_pw');localStorage.setItem('pr_av_ordini','28/06 22:15');}}catch(_e){}let s=null;try{s=localStorage.getItem('ord_pw')}catch(e){}
@@ -883,7 +883,7 @@ function openSup(enc,pfilter){
     +'<button class="addbtn" onclick="addProduct(\''+encodeURIComponent(name)+'\')">&#65291; Aggiungi prodotto</button>'
     +'<div style="margin-top:14px"><div style="font-size:13px;color:var(--muted);margin-bottom:6px">Altro (scrivi a mano):</div>'
     +'<textarea class="altro" id="altro" placeholder="Es. 2 cassette basilico&hellip;" oninput="saveCurrentDraft()"></textarea></div>'
-    +'<div class="bar"><div id="totord" class="totord"></div><button class="wa" onclick="inviaOrdine(\''+encodeURIComponent(name)+'\')">'
+    +'<div class="bar"><button class="wa" onclick="inviaOrdine(\''+encodeURIComponent(name)+'\')">'
     +'<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 00-8.6 15l-1.4 5 5.1-1.3A10 10 0 1012 2zm0 2a8 8 0 11-4.1 14.9l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 0112 4z"/></svg>'
     +'Crea ordine e invia su WhatsApp</button>'
     +'<button class="reset" onclick="azzera(\''+encodeURIComponent(name)+'\')">Azzera ordine</button></div>'
@@ -927,7 +927,7 @@ function exportAdds(){const t=buildExport();if(!t){alert("Non hai aggiunte da es
 function copyExp(){const ta=document.getElementById('exptxt');ta.select();ta.setSelectionRange(0,99999);try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}alert("Copiato! Ora incollalo a Claude in chat.");}
 var _qT=null;document.getElementById('q').addEventListener('input',function(){var v=this.value;clearTimeout(_qT);_qT=setTimeout(function(){renderList(v);},260);});
 </script>
-<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 19/12 15:10</div>
+<div id="verbadge" style="position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-family:-apple-system,sans-serif;pointer-events:none">v 27/12 11:00</div>
 <div id="bollamodal"></div>
 </body>
 </html>
